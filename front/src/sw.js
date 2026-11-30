@@ -105,13 +105,19 @@ self.addEventListener("fetch", (event) => {
 });
 
 function esFichaProducto(url) {
-  return url.origin === self.location.origin && url.pathname.startsWith("/products/");
+  return url.origin === self.location.origin && /^\/(?:en\/)?products\/[^/]+\/?$/.test(url.pathname);
 }
 
 function esCatalogo(url) {
   return (
     url.origin === self.location.origin &&
-    (url.pathname === "/" || url.pathname.startsWith("/categorias/"))
+    (
+      url.pathname === "/" ||
+      url.pathname === "/en" ||
+      url.pathname === "/en/" ||
+      url.pathname.startsWith("/categorias/") ||
+      /^\/en\/categories\/\d+\/?$/.test(url.pathname)
+    )
   );
 }
 

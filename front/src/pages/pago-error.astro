@@ -1,8 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PaginaPagoError from "../components/PaginaPagoError.jsx";
+const locale = Astro.currentLocale ?? "es";
 ---
 
-<BaseLayout titulo="Error de pago | Café del L">
-  <PaginaPagoError client:only="react" />
+<BaseLayout titulo="Error de pago | Café del L" idiomaAlterno>
+  <PaginaPagoError client:only="react" locale={locale} />
 </BaseLayout>

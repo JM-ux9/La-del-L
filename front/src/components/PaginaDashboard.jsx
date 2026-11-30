@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
 import { fetchGraphQL } from "../services/api";
+import {
+  localizedPath,
+  translate,
+  translateCategoryName,
+  translateError,
+  translateProductName,
+} from "../i18n/messages.js";
 import "./chart.css";
 
 const QUERY_PRODUCTOS = `
@@ -42,7 +49,7 @@ function leerUsuario() {
   }
 }
 
-function PaginaDashboard() {
+function PaginaDashboard({ locale = "es" }) {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [productos, setProductos] = useState([]);
@@ -66,7 +73,7 @@ function PaginaDashboard() {
       const categoriasData = await fetchGraphQL(QUERY_CATEGORIAS);
       setCategorias(categoriasData.categoriasMasVendidas || []);
     } catch (err) {
-      setError(err.message);
+      setError(translateError(err.message, locale));
     } finally {
       setCargando(false);
     }
@@ -95,9 +102,9 @@ function PaginaDashboard() {
     return (
       <section className="pagina-dashboard">
         <div className="dashboard-acceso-restringido">
-          <h2>Acceso restringido</h2>
-          <p>Esta pagina es solo para administradores.</p>
-          <a href="/">Volver al inicio</a>
+          <h2>{translate(locale, "restrictedAccess")}</h2>
+          <p>{translate(locale, "adminsOnly")}</p>
+          <a href={localizedPath("/", locale)}>{translate(locale, "backToHome")}</a>
         </div>
       </section>
     );
@@ -106,7 +113,7 @@ function PaginaDashboard() {
   if (cargando) {
     return (
       <section className="pagina-dashboard">
-        <p>Cargando...</p>
+        <p>{translate(locale, "loading")}</p>
       </section>
     );
   }
@@ -114,8 +121,8 @@ function PaginaDashboard() {
   if (error) {
     return (
       <section className="pagina-dashboard">
-        <p>Error: {error}</p>
-        <button onClick={cargarDatos}>Reintentar</button>
+        <p>{translate(locale, "errorPrefix")} {error}</p>
+        <button onClick={cargarDatos}>{translate(locale, "retry")}</button>
       </section>
     );
   }
@@ -126,20 +133,20 @@ function PaginaDashboard() {
 
   return (
     <section className="pagina-dashboard">
-      <a className="dashboard-back" href="/" style={{marginLeft: "1rem"}}>
-        ← Volver
+      <a className="dashboard-back" href={localizedPath("/", locale)} style={{marginLeft: "1rem"}}>
+        ← {translate(locale, "back")}
       </a>
-      <h2 className="tituloDashboard">Dashboard</h2>
+      <h2 className="tituloDashboard">{translate(locale, "dashboard")}</h2>
       <div className="chart-container">
         <div className="chart-section">
-          <h3>Productos más vendidos</h3>
+          <h3>{translate(locale, "topSellingProducts")}</h3>
           <div className="chart-bars">
             {productos.length === 0 ? (
-              <p className="chart-empty">Sin datos</p>
+              <p className="chart-empty">{translate(locale, "noData")}</p>
             ) : (
               productos.map((producto) => (
                 <div className="chart-bar" key={producto.productoId}>
-                  <span className="chart-label">{producto.nombre}</span>
+                  <span className="chart-label">{translateProductName(producto.nombre, locale)}</span>
                   <div className="chart-bar-body">
                     <div
                       className="chart-bar-fill"
@@ -154,14 +161,14 @@ function PaginaDashboard() {
           </div>
         </div>
         <div className="chart-section">
-          <h3>Categorías más vendidas</h3>
+          <h3>{translate(locale, "topSellingCategories")}</h3>
           <div className="chart-bars">
             {categorias.length === 0 ? (
-              <p className="chart-empty">Sin datos</p>
+              <p className="chart-empty">{translate(locale, "noData")}</p>
             ) : (
               categorias.map((categoria) => (
                 <div className="chart-bar" key={categoria.categoriaId}>
-                  <span className="chart-label">{categoria.nombre}</span>
+                  <span className="chart-label">{translateCategoryName(categoria.nombre, locale)}</span>
                   <div className="chart-bar-body">
                     <div
                       className="chart-bar-fill"
@@ -176,26 +183,26 @@ function PaginaDashboard() {
           </div>
         </div>
         <div className="chart-section">
-          <h3>Ventas por intervalo de tiempo</h3>
+          <h3>{translate(locale, "salesByTime")}</h3>
           <div className="intervalo-selector">
             <button
               className={`intervalo-btn ${intervalo === "semana" ? "activo" : ""}`}
               onClick={() => setIntervalo("semana")}
             >
-              Semana
+              {translate(locale, "week")}
             </button>
             <button
               className={`intervalo-btn ${intervalo === "mes" ? "activo" : ""}`}
               onClick={() => setIntervalo("mes")}
             >
-              Mes
+              {translate(locale, "month")}
             </button>
           </div>
           {intervalo === "mes" ? (
             <div className="chart-vertical-wrapper">
               <div className="chart-vertical-container">
               {ventas.length === 0 ? (
-                <p className="chart-empty">Sin datos</p>
+                <p className="chart-empty">{translate(locale, "noData")}</p>
               ) : (
                 ventas.map((venta, index) => (
                   <div className="chart-vertical-bar" key={venta.fecha}>
@@ -222,7 +229,7 @@ function PaginaDashboard() {
           ) : (
             <div className="chart-bars">
               {ventas.length === 0 ? (
-                <p className="chart-empty">Sin datos</p>
+                <p className="chart-empty">{translate(locale, "noData")}</p>
               ) : (
                 ventas.map((venta) => (
                   <div className="chart-bar" key={venta.fecha}>

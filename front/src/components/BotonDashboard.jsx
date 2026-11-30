@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { localizedPath, translate } from "../i18n/messages.js";
 
 
 const ICONO_DASHBOARD = (
@@ -29,7 +30,7 @@ function leerUsuario() {
   }
 }
 
-function BotonDashboard() {
+function BotonDashboard({ locale = "es" }) {
   const [usuario, setUsuario] = useState(null);
 
   useEffect(() => {
@@ -43,10 +44,10 @@ function BotonDashboard() {
   return (
     <button
       className="topbar-dashboard"
-      title="Dashboard"
-      aria-label="Dashboard"
+      title={translate(locale, "dashboard")}
+      aria-label={translate(locale, "dashboard")}
       onClick={() => {
-        window.location.href = "/dashboard";
+        window.location.href = localizedPath("/dashboard", locale);
       }}
     >
       {ICONO_DASHBOARD}

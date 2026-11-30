@@ -62,3 +62,10 @@
   padding: 0.4rem;
   font-size: 0.8rem;
 }
+
+.recomendacion .producto-agotado {
+  grid-area: boton;
+  width: 100%;
+  font-size: 0.8rem;
+  opacity: 1;
+}

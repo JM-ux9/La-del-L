@@ -1,0 +1,10 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import AvisoPago from "../../components/AvisoPago.jsx";
+import MisPedidos from "../../components/MisPedidos.jsx";
+---
+
+<BaseLayout titulo="My orders | Café del L" idiomaAlterno>
+  <AvisoPago client:load locale="en" />
+  <MisPedidos client:only="react" locale="en" />
+</BaseLayout>

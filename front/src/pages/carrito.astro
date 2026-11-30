@@ -1,8 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PaginaCarrito from "../components/PaginaCarrito.jsx";
+const locale = Astro.currentLocale ?? "es";
 ---
 
-<BaseLayout titulo="Carrito | Café del L">
-  <PaginaCarrito client:only="react" />
+<BaseLayout titulo="Carrito | Café del L" idiomaAlterno>
+  <PaginaCarrito client:only="react" locale={locale} />
 </BaseLayout>

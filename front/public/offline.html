@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#FFF8E7">
     <title>Sin conexión | Café del L</title>
     <style>
@@ -11,8 +11,13 @@
       body {
         display: grid;
         min-height: 100vh;
+        min-height: 100dvh;
         margin: 0;
-        padding: 1.5rem;
+        padding:
+          max(1rem, env(safe-area-inset-top))
+          max(1rem, env(safe-area-inset-right))
+          max(1rem, env(safe-area-inset-bottom))
+          max(1rem, env(safe-area-inset-left));
         place-items: center;
         background: #FFF8E7;
         color: #29231f;
@@ -75,12 +80,27 @@
   <body>
     <main>
       <div class="icon" aria-hidden="true">☕</div>
-      <h1>Estás sin conexión</h1>
-      <p>
+      <h1 id="offline-title">Estás sin conexión</h1>
+      <p id="offline-message">
         Esta página no está guardada en tu dispositivo y no hay conexión a internet.
         Las páginas del catálogo que ya visitaste sí puedes verlas sin conexión.
       </p>
-      <a href="/">Volver al inicio</a>
+      <a id="offline-home" href="/">Volver al inicio</a>
     </main>
+    <script>
+      const englishPath = /^\/en(?:\/|$)/.test(window.location.pathname);
+      const englishBrowser = navigator.language.toLowerCase().startsWith("en");
+      const locale = englishPath || englishBrowser ? "en" : "es";
+
+      if (locale === "en") {
+        document.documentElement.lang = "en";
+        document.title = "Offline | Café del L";
+        document.getElementById("offline-title").textContent = "You're offline";
+        document.getElementById("offline-message").textContent =
+          "This page isn't saved on your device, and there's no internet connection. Catalog pages you've already visited are available offline.";
+        document.getElementById("offline-home").textContent = "Back to home";
+        document.getElementById("offline-home").href = "/en/";
+      }
+    </script>
   </body>
 </html>

@@ -1,0 +1,8 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PaginaPagoError from "../../components/PaginaPagoError.jsx";
+---
+
+<BaseLayout titulo="Payment error | Café del L" idiomaAlterno>
+  <PaginaPagoError client:only="react" locale="en" />
+</BaseLayout>

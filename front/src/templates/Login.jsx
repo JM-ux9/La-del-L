@@ -2,6 +2,7 @@ import { useState } from "react";
 import { fetchGraphQL } from "../services/api";
 import { guardarSesion } from "../services/auth";
 import "./Login.css";
+import { translate } from "../i18n/messages.js";
 
 const MUTATION_LOGIN = `
   mutation($datos: LoginInput!) {
@@ -29,7 +30,7 @@ const MUTATION_CREAR_USUARIO = `
   }
 `;
 
-function Login({ onLogin }) {
+function Login({ onLogin, locale = "es" }) {
   const [modo, setModo] = useState("login");
   const [nombre, setNombre] = useState("");
   const [email, setEmail] = useState("");
@@ -72,7 +73,7 @@ function Login({ onLogin }) {
     setError(null);
 
     if (password !== confirmar) {
-      setError("Las contraseñas no coinciden");
+      setError(translate(locale, "passwordsMismatch"));
       return;
     }
 
@@ -102,15 +103,15 @@ function Login({ onLogin }) {
   return (
     <div className="login-page">
       <section className="login-panel">
-        <h2>{modo === "login" ? "Inicia sesión" : "Crea tu cuenta"}</h2>
+        <h2>{modo === "login" ? translate(locale, "signInTitle") : translate(locale, "createAccount")}</h2>
 
         {modo === "login" ? (
           <form className="login-form" onSubmit={iniciarSesion}>
             <label className="login-field">
-              <span>Correo electrónico</span>
+              <span>{translate(locale, "email")}</span>
               <input
                 type="email"
-                placeholder="tu@correo.com"
+                placeholder={translate(locale, "emailPlaceholder")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -118,7 +119,7 @@ function Login({ onLogin }) {
             </label>
 
             <label className="login-field">
-              <span>Contraseña</span>
+              <span>{translate(locale, "password")}</span>
               <input
                 type="password"
                 placeholder="••••••••"
@@ -128,19 +129,19 @@ function Login({ onLogin }) {
               />
             </label>
 
-            {error && <p className="login-error">Error al iniciar sesión: {error}</p>}
+            {error && <p className="login-error">{translate(locale, "signInError")} {error}</p>}
 
             <button className="login-submit" type="submit" disabled={enviando}>
-              {enviando ? "Ingresando..." : "Iniciar sesión"}
+              {enviando ? translate(locale, "signingIn") : translate(locale, "signIn")}
             </button>
           </form>
         ) : (
           <form className="login-form" onSubmit={registrarse}>
             <label className="login-field">
-              <span>Nombre completo</span>
+              <span>{translate(locale, "fullName")}</span>
               <input
                 type="text"
-                placeholder="Tu nombre"
+                placeholder={locale === "en" ? "Your name" : "Tu nombre"}
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
                 required
@@ -148,10 +149,10 @@ function Login({ onLogin }) {
             </label>
 
             <label className="login-field">
-              <span>Correo electrónico</span>
+              <span>{translate(locale, "email")}</span>
               <input
                 type="email"
-                placeholder="tu@correo.com"
+                placeholder={translate(locale, "emailPlaceholder")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -159,10 +160,10 @@ function Login({ onLogin }) {
             </label>
 
             <label className="login-field">
-              <span>Contraseña</span>
+              <span>{translate(locale, "password")}</span>
               <input
                 type="password"
-                placeholder="Mínimo 8 caracteres"
+                placeholder={translate(locale, "passwordMin")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 minLength={8}
@@ -171,7 +172,7 @@ function Login({ onLogin }) {
             </label>
 
             <label className="login-field">
-              <span>Confirmar contraseña</span>
+              <span>{translate(locale, "confirmPassword")}</span>
               <input
                 type="password"
                 placeholder="••••••••"
@@ -182,22 +183,22 @@ function Login({ onLogin }) {
               />
             </label>
 
-            {error && <p className="login-error">Error al registrarse: {error}</p>}
+            {error && <p className="login-error">{translate(locale, "registerError")} {error}</p>}
 
             <button className="login-submit" type="submit" disabled={enviando}>
-              {enviando ? "Registrando..." : "Registrarse"}
+              {enviando ? translate(locale, "registering") : translate(locale, "register")}
             </button>
           </form>
         )}
 
         <p className="login-alternar">
-          {modo === "login" ? "¿No tienes cuenta? " : "¿Ya tienes cuenta? "}
+          {modo === "login" ? translate(locale, "noAccount") : translate(locale, "haveAccount")}{" "}
           <button
             type="button"
             className="login-link"
             onClick={() => cambiarModo(modo === "login" ? "registro" : "login")}
           >
-            {modo === "login" ? "Regístrate aquí" : "Inicia sesión"}
+            {modo === "login" ? translate(locale, "registerHere") : translate(locale, "signInHere")}
           </button>
         </p>
       </section>

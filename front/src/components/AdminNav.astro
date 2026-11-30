@@ -1,13 +1,16 @@
 ---
 import "./Admin.css";
+import { localizedPath, translate } from "../i18n/messages.js";
+
+const locale = Astro.currentLocale ?? "es";
 ---
 
 <nav class="admin-nav">
-  <a href="/dashboard">Dashboard</a>
-  <a href="/admin/productos">Productos</a>
-  <a href="/admin/usuarios">Usuarios</a>
-  <a href="/admin/pedidos">Pedidos pagados</a>
-  <a href="/admin/pedidos-en-proceso">Pedidos en proceso</a>
-  <a href="/admin/pedidos-listos">Pedidos listos</a>
-  <a href="/">Ver tienda</a>
+  <a href={localizedPath("/dashboard", locale)}>{translate(locale, "dashboard")}</a>
+  <a href={localizedPath("/admin/productos", locale)}>{translate(locale, "adminProducts")}</a>
+  <a href={localizedPath("/admin/usuarios", locale)}>{translate(locale, "adminUsers")}</a>
+  <a href={localizedPath("/admin/pedidos", locale)}>{translate(locale, "paidOrders")}</a>
+  <a href={localizedPath("/admin/pedidos-en-proceso", locale)}>{translate(locale, "ordersInProgress")}</a>
+  <a href={localizedPath("/admin/pedidos-listos", locale)}>{translate(locale, "readyOrders")}</a>
+  <a href={localizedPath("/", locale)}>{translate(locale, "viewStore")}</a>
 </nav>

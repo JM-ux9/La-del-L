@@ -1,0 +1,10 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import AdminNav from "../../../components/AdminNav.astro";
+import PaginaAdminPedidos from "../../../components/PaginaAdminPedidos.jsx";
+---
+
+<BaseLayout titulo="Admin: Paid orders | Café del L" idiomaAlterno>
+  <AdminNav />
+  <PaginaAdminPedidos client:only="react" locale="en" />
+</BaseLayout>

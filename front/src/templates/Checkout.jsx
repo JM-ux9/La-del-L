@@ -8,6 +8,13 @@ import {
 import { useCarrito, calcularTotal } from "../store/carrito";
 import { useDivisa } from "../store/divisa";
 import "./Checkout.css";
+import {
+  formatMessage,
+  localizedPath,
+  translate,
+  translateError,
+  translateProductName,
+} from "../i18n/messages.js";
 
 const MUTATION_CREAR_PEDIDO = `
   mutation($datos: PedidoInput!) {
@@ -19,7 +26,7 @@ const MUTATION_CREAR_PEDIDO = `
   }
 `;
 
-function Checkout({ onPedidoCreado, onVolver }) {
+function Checkout({ onPedidoCreado, onVolver, locale = "es" }) {
   const { items, vaciarCarrito } = useCarrito();
   const carritoItems = Array.isArray(items)
     ? items.filter(
@@ -61,7 +68,7 @@ function Checkout({ onPedidoCreado, onVolver }) {
         }
       })
       .catch((err) => {
-        if (activo) setErrorSdk(err.message);
+        if (activo) setErrorSdk(translateError(err.message, locale));
       });
 
     return () => {
@@ -103,7 +110,7 @@ function Checkout({ onPedidoCreado, onVolver }) {
 
               try {
                 if (!activo) {
-                  throw new Error("El formulario de pago ya no está disponible.");
+                  throw new Error(translate(locale, "paymentFormUnavailable"));
                 }
 
                 const camposFaltantes = [
@@ -118,7 +125,9 @@ function Checkout({ onPedidoCreado, onVolver }) {
 
                 if (camposFaltantes.length > 0) {
                   throw new Error(
-                    `MercadoPago no devolvió estos datos: ${camposFaltantes.join(", ")}.`
+                    formatMessage(locale, "paymentMissingFields", {
+                      fields: camposFaltantes.join(", "),
+                    })
                   );
                 }
 
@@ -137,7 +146,7 @@ function Checkout({ onPedidoCreado, onVolver }) {
 
                 if (Number(pedido.total).toFixed(2) !== Number(total).toFixed(2)) {
                   throw new Error(
-                    "El total cambió desde que agregaste los productos. Actualiza el carrito antes de pagar."
+                    translate(locale, "cartTotalChanged")
                   );
                 }
 
@@ -168,9 +177,9 @@ function Checkout({ onPedidoCreado, onVolver }) {
                 if (resultadoOrden.status !== "processed") {
                   const mensaje =
                     resultadoOrden.status === "canceled"
-                      ? "El pago fue cancelado."
-                      : `Estado de pago: ${resultadoOrden.status}`;
-                  window.location.href = `/pago-error?error=${encodeURIComponent(mensaje)}&tipo=${resultadoOrden.status}&pedido_id=${pedido.id}`;
+                      ? translate(locale, "paymentWasCancelled")
+                      : formatMessage(locale, "paymentStatus", { status: resultadoOrden.status });
+                  window.location.href = `${locale === "en" ? "/en" : ""}/pago-error?error=${encodeURIComponent(mensaje)}&tipo=${resultadoOrden.status}&pedido_id=${pedido.id}`;
                   return;
                 }
 
@@ -178,9 +187,11 @@ function Checkout({ onPedidoCreado, onVolver }) {
                 onPedidoCreado(pedido);
               } catch (err) {
                 pagoIniciadoRef.current = false;
-                const mensaje = err instanceof Error ? err.message : "Error desconocido al procesar el pago.";
+                const mensaje = err instanceof Error
+                  ? translateError(err.message, locale)
+                  : translate(locale, "unknownPaymentError");
                 console.error("No se pudo procesar el pago del Checkout:", err);
-                window.location.href = `/pago-error?error=${encodeURIComponent(mensaje)}&tipo=orden`;
+                window.location.href = `${locale === "en" ? "/en" : ""}/pago-error?error=${encodeURIComponent(mensaje)}&tipo=orden`;
                 throw err;
               } finally {
                 enviandoRef.current = false;
@@ -192,8 +203,10 @@ function Checkout({ onPedidoCreado, onVolver }) {
               if (activo) {
                 const mensaje =
                   err?.message ||
-                  (typeof err === "string" ? err : "Ocurrió un error en el formulario de pago.");
-                window.location.href = `/pago-error?error=${encodeURIComponent(mensaje)}&tipo=brick`;
+                  (typeof err === "string"
+                    ? translateError(err, locale)
+                    : translate(locale, "paymentFormError"));
+                window.location.href = `${locale === "en" ? "/en" : ""}/pago-error?error=${encodeURIComponent(mensaje)}&tipo=brick`;
               }
             },
           },
@@ -206,7 +219,7 @@ function Checkout({ onPedidoCreado, onVolver }) {
     }
 
     renderCardPaymentBrick(mercadoPago.bricks()).catch((err) => {
-      if (activo) setErrorSdk(err.message);
+      if (activo) setErrorSdk(translateError(err.message, locale));
     });
 
     return () => {
@@ -285,21 +298,21 @@ function Checkout({ onPedidoCreado, onVolver }) {
 
   return (
     <div className="checkout-page">
-      <button className="checkout-back" onClick={onVolver}>← Volver</button>
+      <button className="checkout-back" onClick={onVolver}>← {translate(locale, "back")}</button>
       <section className="checkout-panel">
-        <h2>Confirma tu pedido</h2>
+        <h2>{translate(locale, "checkoutTitle")}</h2>
 
         <div className="checkout-items">
           {carritoItems.map((item) => (
             <div className="checkout-item" key={item.producto.id}>
-              <span>{item.producto.nombre}</span>
+              <span>{translateProductName(item.producto.nombre, locale)}</span>
               <span>x{item.cantidad}</span>
             </div>
           ))}
         </div>
 
         <div className="checkout-total">
-          <span>Total</span>
+          <span>{translate(locale, "total")}</span>
           <strong>${Number(total).toFixed(2)}</strong>
         </div>
 
@@ -308,7 +321,7 @@ function Checkout({ onPedidoCreado, onVolver }) {
           onClick={() => setModalAbierto(true)}
           disabled={!carritoItems || carritoItems.length === 0}
         >
-          Pagar
+          {translate(locale, "pay")}
         </button>
       </section>
 
@@ -326,26 +339,30 @@ function Checkout({ onPedidoCreado, onVolver }) {
               className="checkout-modal-close"
               type="button"
               onClick={cerrarModal}
-              aria-label="Cerrar"
+              aria-label={translate(locale, "close")}
               disabled={enviando}
             >
               ×
             </button>
-            <h2 id="checkout-modal-title">Datos de pago</h2>
-            <p className="checkout-modal-total">Total a pagar: {convertir(total).toFixed(2)} {moneda}</p>
+            <h2 id="checkout-modal-title">{translate(locale, "paymentDetails")}</h2>
+            <p className="checkout-modal-total">{translate(locale, "paymentTotal")} {convertir(total).toFixed(2)} {moneda}</p>
 
             {errorSdk && (
               <p className="checkout-error" role="alert">
                 {errorSdk}
               </p>
             )}
-            {error && <p className="checkout-error" role="alert">No se pudo completar el pago: {error}</p>}
+            {error && (
+              <p className="checkout-error" role="alert">
+                {translate(locale, "paymentErrorPrefix")} {error}
+              </p>
+            )}
 
             {resultadoPendiente ? (
               <div className="checkout-payment-pending" role="status">
                 {resultadoPendiente.status === "canceled" ? (
                   <>
-                    <p>El pago fue cancelado. Puedes intentar de nuevo con otra tarjeta.</p>
+                    <p>{translate(locale, "paymentCancelled")}</p>
                     <button
                       className="checkout-submit"
                       type="button"
@@ -356,31 +373,31 @@ function Checkout({ onPedidoCreado, onVolver }) {
                         setResultadoPendiente(null);
                       }}
                     >
-                      Intentar de nuevo
+                      {translate(locale, "retry")}
                     </button>
                   </>
                 ) : (
                   <>
                     <p>
                       {resultadoPendiente.status === "action_required"
-                        ? "Completa la verificación de tu tarjeta para continuar."
-                        : "Estamos confirmando tu pago. No vuelvas a enviarlo; esta página se actualizará automáticamente."}
+                        ? translate(locale, "verifyCard")
+                        : translate(locale, "confirmingPayment")}
                     </p>
                     {resultadoPendiente.url && (
                       <iframe
-                        title="Verificación segura de Mercado Pago"
+                        title={translate(locale, "secureMercadoPagoVerification")}
                         src={resultadoPendiente.url}
                         className="checkout-payment-challenge"
                       />
                     )}
-                    <a href="/mis-pedidos">Consultar mis pedidos</a>
+                    <a href={localizedPath("/mis-pedidos", locale)}>{translate(locale, "checkOrders")}</a>
                   </>
                 )}
               </div>
             ) : (
               <>
                 {!errorSdk && !brickListo && (
-                  <p className="checkout-payment-loading">Cargando formulario de pago seguro...</p>
+                  <p className="checkout-payment-loading">{translate(locale, "paymentLoading")}</p>
                 )}
                 <div
                   id="cardPaymentBrick_container"
@@ -396,9 +413,9 @@ function Checkout({ onPedidoCreado, onVolver }) {
                 onClick={cerrarModal}
                 disabled={enviando}
               >
-                Cancelar
+                {translate(locale, "cancel")}
               </button>
-              {enviando && <span role="status">Procesando pago...</span>}
+              {enviando && <span role="status">{translate(locale, "processingPayment")}</span>}
             </div>
           </section>
         </div>

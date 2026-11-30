@@ -3,12 +3,22 @@ import { pwaInfo } from "virtual:pwa-info";
 import "../styles/global.css";
 import TopBar from "../components/TopBar.astro";
 import Footer from "../components/Footer.jsx";
+import { localizedPath } from "../i18n/messages.js";
 
 const graphqlUrl = import.meta.env.PUBLIC_GRAPHQL_URL || "http://localhost:8000/graphql";
-const { titulo = "Café del L", descripcion = "Cafetería del edificio L: café, té, aguas frescas, pan y comida. Pide en línea y recoge sin filas.", ocultarTopBar = false } = Astro.props;
+const locale = Astro.currentLocale ?? "es";
+const {
+    titulo = "Café del L",
+    descripcion = locale === "en"
+        ? "Coffee, tea, fresh drinks, bread, and food from Café del L. Order online and skip the line."
+        : "Cafetería del edificio L: café, té, aguas frescas, pan y comida. Pide en línea y recoge sin filas.",
+    ocultarTopBar = false,
+} = Astro.props;
+const idiomaAlterno = Astro.props.idiomaAlterno === true;
+const sitio = Astro.site ?? Astro.url;
 ---
 
-<html lang="es">
+<html lang={locale}>
     <head>
         <meta charset="utf-8" />
         <link rel="icon" type="image/png" href="/java.png" />
@@ -16,13 +26,22 @@ const { titulo = "Café del L", descripcion = "Cafetería del edificio L: café,
         <meta name="theme-color" content="#FFF8E7" />
         {pwaInfo && <Fragment set:html={pwaInfo.webManifest.linkTag} />}
         <link rel="preconnect" href="https://uofaxfmbilrtjorblprt.supabase.co" crossorigin />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        {idiomaAlterno && (
+            <>
+                <link rel="alternate" hreflang="es" href={new URL(localizedPath(Astro.url.pathname, "es"), sitio)} />
+                <link rel="alternate" hreflang="en" href={new URL(localizedPath(Astro.url.pathname, "en"), sitio)} />
+            </>
+        )}
         <meta name="description" content={descripcion} />
         <title>{titulo}</title>
         <script is:inline define:vars={{ graphqlUrl }}>
             (function () {
                 var GRAPHQL = graphqlUrl;
                 var ruta = location.pathname;
+                var prefijoIdioma = ruta === "/en" || ruta.indexOf("/en/") === 0 ? "/en" : "";
+                var rutaLogin = prefijoIdioma + "/login";
+                var rutaInicio = prefijoIdioma + "/";
                 var token = localStorage.getItem("access_token");
                 var refreshToken = localStorage.getItem("refresh_token");
 
@@ -35,15 +54,15 @@ const { titulo = "Café del L", descripcion = "Cafetería del edificio L: café,
                     }
                 }
 
-                if (ruta === "/login" || ruta === "/login/") {
-                    if (token && !expirado(token)) location.replace("/");
+                if (ruta === rutaLogin || ruta === rutaLogin + "/") {
+                    if (token && !expirado(token)) location.replace(rutaInicio);
                     return;
                 }
 
                 if (token && !expirado(token)) return;
 
                 if (!refreshToken) {
-                    location.replace("/login");
+                    location.replace(rutaLogin);
                     return;
                 }
 
@@ -65,7 +84,7 @@ const { titulo = "Café del L", descripcion = "Cafetería del edificio L: café,
                         localStorage.removeItem("access_token");
                         localStorage.removeItem("refresh_token");
                         localStorage.removeItem("usuario");
-                        location.replace("/login");
+                        location.replace(rutaLogin);
                     });
             })();
         </script>
@@ -74,7 +93,7 @@ const { titulo = "Café del L", descripcion = "Cafetería del edificio L: café,
         <div class="aurora-bg"></div>
         {!ocultarTopBar && <TopBar />}
         <slot />
-        <Footer />
+        <Footer locale={locale} />
 
         <script>
             import { registerSW } from "virtual:pwa-register";

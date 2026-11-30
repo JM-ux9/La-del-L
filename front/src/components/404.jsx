@@ -1,6 +1,19 @@
+import { useEffect, useState } from "react";
+import { localizedPath, translate } from "../i18n/messages.js";
 import './404.css';
 
-function NotFound() {
+function NotFound({ locale: initialLocale = "es" }) {
+  const [locale, setLocale] = useState(initialLocale);
+
+  useEffect(() => {
+    const activeLocale = /^\/en(?:\/|$)/.test(window.location.pathname)
+      ? "en"
+      : initialLocale;
+    setLocale(activeLocale);
+    document.documentElement.lang = activeLocale;
+    document.title = `${translate(activeLocale, "notFoundTitle")} | Café del L`;
+  }, [initialLocale]);
+
   return (
     <main className="not-found-page" aria-labelledby="not-found-title">
       <section className="not-found-card">
@@ -12,15 +25,12 @@ function NotFound() {
           </svg>
         </div>
 
-        <p className="not-found-eyebrow">Café del L · página no encontrada</p>
+        <p className="not-found-eyebrow">{translate(locale, "notFoundEyebrow")}</p>
         <h1 id="not-found-title">404</h1>
-        <h2>¡Ups! Esta página se perdió en el camino.</h2>
-        <p className="not-found-message">
-          Puede que el enlace haya cambiado o que la dirección esté mal escrita.
-          Volvamos al menú principal.
-        </p>
-        <a className="not-found-home" href="/">
-          Volver al inicio
+        <h2>{translate(locale, "notFoundHeading")}</h2>
+        <p className="not-found-message">{translate(locale, "notFoundMessage")}</p>
+        <a className="not-found-home" href={localizedPath("/", locale)}>
+          {translate(locale, "backToHome")}
           <span aria-hidden="true">→</span>
         </a>
       </section>

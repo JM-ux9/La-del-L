@@ -33,9 +33,13 @@
   overflow-wrap: break-word;
 }
 
-.product-card p {
+.product-card p:not(.producto-agotado) {
   margin: 0.25rem 0 0.75rem;
   font-weight: 700;
+}
+
+.product-card .producto-agotado {
+  margin-top: 0;
 }
 
 .product-card:hover {
@@ -62,13 +66,17 @@
     font-size: 0.95rem;
   }
 
-  .product-card p {
+  .product-card p:not(.producto-agotado) {
     margin-bottom: 0.5rem;
     font-size: 0.9rem;
   }
 
   .product-card button {
     width: 100%;
+    min-height: 44px;
+  }
+
+  .product-card .producto-agotado {
     min-height: 44px;
   }
 }

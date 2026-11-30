@@ -1,8 +1,9 @@
 import { useCarrito, calcularTotal } from "../store/carrito";
 import { useDivisa } from "../store/divisa";
 import "./Carrito.css";
+import { translate, translateProductName } from "../i18n/messages.js";
 
-function Carrito({ onFinalizarCompra, onVolver }) {
+function Carrito({ onFinalizarCompra, onVolver, locale = "es" }) {
   const { items, quitarDelCarrito, cambiarCantidad } = useCarrito();
   const moneda = useDivisa((estado) => estado.moneda);
   const tasas = useDivisa((estado) => estado.tasas);
@@ -23,11 +24,11 @@ function Carrito({ onFinalizarCompra, onVolver }) {
   if (carritoItems.length === 0) {
     return (
       <div className="carrito-page">
-        <button className="carrito-back" onClick={onVolver}>← Volver</button>
+        <button className="carrito-back" onClick={onVolver}>← {translate(locale, "back")}</button>
         <section className="carrito-empty">
           <span className="carrito-empty-icon">🛒</span>
-          <h2>Tu carrito está vacío</h2>
-          <p>Agrega algo rico para comenzar tu pedido.</p>
+          <h2>{translate(locale, "emptyCart")}</h2>
+          <p>{translate(locale, "emptyCartMessage")}</p>
         </section>
       </div>
     );
@@ -35,17 +36,17 @@ function Carrito({ onFinalizarCompra, onVolver }) {
 
   return (
     <div className="carrito-page">
-      <button className="carrito-back" onClick={onVolver}>← Volver</button>
+      <button className="carrito-back" onClick={onVolver}>← {translate(locale, "back")}</button>
       <header className="carrito-heading">
-        <h2>Carrito</h2>
+        <h2>{translate(locale, "cart")}</h2>
       </header>
 
       <section className="carrito-list">
         {carritoItems.map((item) => (
           <article className="carrito-item" key={item.producto.id}>
-            <img src={item.producto.imagen} alt={item.producto.nombre} />
+            <img src={item.producto.imagen} alt={translateProductName(item.producto.nombre, locale)} />
             <div className="carrito-item-info">
-              <p className="carrito-item-name">{item.producto.nombre}</p>
+              <p className="carrito-item-name">{translateProductName(item.producto.nombre, locale)}</p>
               <p className="carrito-item-price">{convertir(item.producto.precio).toFixed(2)} {moneda}</p>
             </div>
 
@@ -60,7 +61,7 @@ function Carrito({ onFinalizarCompra, onVolver }) {
             />
 
             <button className="carrito-remove" onClick={() => quitarDelCarrito(item.producto.id)}>
-              Quitar
+              {translate(locale, "remove")}
             </button>
           </article>
         ))}
@@ -68,11 +69,11 @@ function Carrito({ onFinalizarCompra, onVolver }) {
 
       <section className="carrito-summary">
         <div>
-          <span>Total</span>
+          <span>{translate(locale, "total")}</span>
           <strong>{convertir(total).toFixed(2)} {moneda}</strong>
         </div>
 
-        <button className="carrito-submit" onClick={onFinalizarCompra}>Finalizar compra</button>
+        <button className="carrito-submit" onClick={onFinalizarCompra}>{translate(locale, "checkout")}</button>
       </section>
     </div>
   );
