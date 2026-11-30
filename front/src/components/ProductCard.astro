@@ -1,24 +1,29 @@
 ---
 import BotonAgregar from "./BotonAgregar.jsx";
-import Precio from "./Precio.jsx";
 import "./ProductCard.css";
+import {
+  translate,
+  localizedPath,
+  translateProductName,
+} from "../i18n/messages.js";
 
-const { producto } = Astro.props;
+const { producto, locale = "es" } = Astro.props;
 const precio = Number(producto.precio);
+const nombreProducto = translateProductName(producto.nombre, locale);
 ---
 
 <div class="product-card">
-  <a href={`/products/${producto.id}`}>
+  <a href={localizedPath(`/products/${producto.id}`, locale)}>
     <img
       src={producto.imagen}
-      alt={producto.nombre}
+      alt={nombreProducto}
       width="300"
       height="140"
       loading="lazy"
       decoding="async"
     />
-    <h3>{producto.nombre}</h3>
-    <p>{Number.isFinite(precio) ? <span class="precio" data-mxn={precio}>{precio.toFixed(2)} MXN</span> : "Precio no disponible"}</p>
+    <h3>{nombreProducto}</h3>
+    <p>{Number.isFinite(precio) ? <span class="precio" data-mxn={precio}>{precio.toFixed(2)} MXN</span> : translate(locale, "priceUnavailable")}</p>
   </a>
-  <BotonAgregar client:visible producto={producto} />
+  <BotonAgregar client:visible producto={producto} locale={locale} />
 </div>

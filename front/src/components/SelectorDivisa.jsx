@@ -1,12 +1,13 @@
 import { useDivisa } from "../store/divisa";
+import { translate } from "../i18n/messages.js";
 
-function SelectorDivisa() {
+function SelectorDivisa({ locale = "es" }) {
   const moneda = useDivisa((estado) => estado.moneda);
   const establecerMoneda = useDivisa((estado) => estado.establecerMoneda);
 
   return (
     <label className="selector-divisa-label">
-      Selecciona tu moneda:
+      {translate(locale, "selectCurrency")}
       <select
         className="selector-divisa"
         value={moneda}

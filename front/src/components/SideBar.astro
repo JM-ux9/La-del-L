@@ -2,6 +2,7 @@
 import { fetchGraphQL } from "../services/api";
 import "./SideBar.css";
 import RecomendacionesClima from "./RecomendacionesClima.jsx";
+import { localizedPath, translateCategoryName } from "../i18n/messages.js";
 
 const data = (await fetchGraphQL(`
   query {
@@ -13,6 +14,7 @@ const data = (await fetchGraphQL(`
 `)) as { categorias: { id: string | number; nombre: string }[] };
 
 const rutaActual = Astro.url.pathname.replace(/\/$/, "");
+const locale = Astro.currentLocale ?? "es";
 ---
 
 <aside class="sidebar">
@@ -20,13 +22,13 @@ const rutaActual = Astro.url.pathname.replace(/\/$/, "");
     {data.categorias.map((categoria) => (
       <li>
         <a
-          href={`/categorias/${categoria.id}`}
-          aria-current={rutaActual === `/categorias/${categoria.id}` ? "page" : undefined}
+          href={localizedPath(`/categorias/${categoria.id}`, locale)}
+          aria-current={rutaActual === localizedPath(`/categorias/${categoria.id}`, locale).replace(/\/$/, "") ? "page" : undefined}
         >
-          {categoria.nombre}
+          {translateCategoryName(categoria.nombre, locale)}
         </a>
       </li>
     ))}
   </ul>
-  <RecomendacionesClima client:visible />
+  <RecomendacionesClima client:visible locale={locale} />
 </aside>

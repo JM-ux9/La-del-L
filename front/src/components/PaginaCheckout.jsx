@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useCarrito } from "../store/carrito";
 import Checkout from "../templates/Checkout";
 
-function PaginaCheckout() {
+function PaginaCheckout({ locale = "es" }) {
 
     const cargarCarrito = useCarrito((estado) => estado.cargarCarrito);
 
@@ -15,17 +15,18 @@ function PaginaCheckout() {
     }, []);
 
     function pedidoCreado() {
-        window.location.href = "/mis-pedidos?pago=exitoso";
+        window.location.href = `${locale === "en" ? "/en" : ""}/mis-pedidos?pago=exitoso`;
     }
 
     function volver() {
-        window.location.href = "/carrito";
+        window.location.href = locale === "en" ? "/en/carrito" : "/carrito";
     }
 
     return (
         <Checkout
             onPedidoCreado={pedidoCreado}
             onVolver={volver}
+            locale={locale}
         />
     );
 }

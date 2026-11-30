@@ -1,5 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { fetchGraphQL } from "../services/api";
+import {
+    formatMessage,
+    localizedPath,
+    translate,
+    translateError,
+    translateRole,
+} from "../i18n/messages.js";
 
 const QUERY_DATOS = `
   query {
@@ -60,13 +67,14 @@ function leerUsuario() {
     }
 }
 
-function PaginaAdminUsuarios() {
+function PaginaAdminUsuarios({ locale = "es" }) {
     const [usuarios, setUsuarios] = useState([]);
     const [form, setForm] = useState(FORM_VACIO);
     const [editandoId, setEditandoId] = useState(null);
     const [cargando, setCargando] = useState(true);
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState(null);
+    const formularioRef = useRef(null);
 
     async function cargarDatos() {
         setCargando(true);
@@ -75,7 +83,7 @@ function PaginaAdminUsuarios() {
             const data = await fetchGraphQL(QUERY_DATOS);
             setUsuarios(data.listarUsuarios);
         } catch (err) {
-            setError(err.message);
+            setError(translateError(err.message, locale));
         } finally {
             setCargando(false);
         }
@@ -84,7 +92,7 @@ function PaginaAdminUsuarios() {
     useEffect(() => {
         const usuario = leerUsuario();
         if (!usuario || usuario.rol !== "ADMIN") {
-            window.location.href = "/";
+            window.location.href = localizedPath("/", locale);
         } else {
             cargarDatos();
         }
@@ -92,6 +100,19 @@ function PaginaAdminUsuarios() {
 
     function cambiarCampo(campo, valor) {
         setForm({ ...form, [campo]: valor });
+    }
+
+    function desplazarAlFormulario() {
+        const formulario = formularioRef.current;
+        if (!formulario) return;
+
+        const barraSuperior = document.querySelector(".topbar");
+        const limiteSuperior = barraSuperior
+            ? barraSuperior.getBoundingClientRect().bottom
+            : 0;
+        const posicion = window.scrollY + formulario.getBoundingClientRect().top - limiteSuperior - 16;
+
+        window.scrollTo({ top: Math.max(0, posicion), behavior: "smooth" });
     }
 
     function editar(usuario) {
@@ -102,6 +123,7 @@ function PaginaAdminUsuarios() {
             password: "",
             rol: usuario.rol,
         });
+        window.requestAnimationFrame(desplazarAlFormulario);
     }
 
     function cancelar() {
@@ -111,13 +133,13 @@ function PaginaAdminUsuarios() {
 
     async function guardar() {
         if (form.nombre.trim() === "") {
-            setError("El nombre es obligatorio");
+            setError(translate(locale, "userNameRequired"));
             return;
         } else if (editandoId === null && (form.email.trim() === "" || form.rol === "")) {
-            setError("Nombre, email y rol son obligatorios");
+            setError(translate(locale, "userNameEmailRoleRequired"));
             return;
         } else if (editandoId === null && form.password.length < 8) {
-            setError("La contraseña debe tener al menos 8 caracteres");
+            setError(translate(locale, "passwordMustBe8Chars"));
             return;
         }
 
@@ -140,14 +162,14 @@ function PaginaAdminUsuarios() {
             cancelar();
             await cargarDatos();
         } catch (err) {
-            setError(err.message);
+            setError(translateError(err.message, locale));
         } finally {
             setGuardando(false);
         }
     }
 
     async function eliminar(usuario) {
-        if (!window.confirm(`¿Eliminar "${usuario.nombre}"?`)) {
+        if (!window.confirm(formatMessage(locale, "deleteUserConfirm", { name: usuario.nombre }))) {
             return;
         }
         setError(null);
@@ -155,13 +177,16 @@ function PaginaAdminUsuarios() {
             await fetchGraphQL(MUTATION_ELIMINAR, { id: usuario.id });
             await cargarDatos();
         } catch (err) {
-            setError(err.message);
+            setError(translateError(err.message, locale));
         }
     }
 
     async function cambiarRol(usuario) {
         const nuevoRol = usuario.rol === "ADMIN" ? "CLIENTE" : "ADMIN";
-        if (!window.confirm(`¿Cambiar el rol de "${usuario.nombre}" a ${nuevoRol}?`)) {
+        if (!window.confirm(formatMessage(locale, "changeUserRoleConfirm", {
+            name: usuario.nombre,
+            role: translateRole(nuevoRol, locale),
+        }))) {
             return;
         }
         setError(null);
@@ -173,41 +198,41 @@ function PaginaAdminUsuarios() {
             }
             await cargarDatos();
         } catch (err) {
-            setError(err.message);
+            setError(translateError(err.message, locale));
         }
     }
 
     let contenido;
     if (cargando) {
-        contenido = <p>Cargando usuarios...</p>;
+        contenido = <p>{translate(locale, "loadingUsers")}</p>;
     } else if (usuarios.length === 0) {
-        contenido = <p>No hay usuarios.</p>;
+        contenido = <p>{translate(locale, "noUsers")}</p>;
     } else {
         contenido = (
             <div className="admin-tabla-contenedor">
                 <table className="admin-tabla">
                     <thead>
                         <tr>
-                            <th scope="col">Nombre</th>
-                            <th scope="col">Email</th>
-                            <th scope="col">Rol</th>
-                            <th scope="col">Acciones</th>
+                            <th scope="col">{translate(locale, "name")}</th>
+                            <th scope="col">{translate(locale, "email")}</th>
+                            <th scope="col">{translate(locale, "role")}</th>
+                            <th scope="col">{translate(locale, "actions")}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {usuarios.map((usuario) => (
                             <tr key={usuario.id}>
-                            <td data-label="Nombre">{usuario.nombre}</td>
-                            <td data-label="Email">{usuario.email}</td>
-                            <td data-label="Rol">{usuario.rol}</td>
-                            <td data-label="Acciones">
+                            <td data-label={translate(locale, "name")}>{usuario.nombre}</td>
+                            <td data-label={translate(locale, "email")}>{usuario.email}</td>
+                            <td data-label={translate(locale, "role")}>{translateRole(usuario.rol, locale)}</td>
+                            <td data-label={translate(locale, "actions")}>
                                     <div className="admin-acciones">
-                                        <button onClick={() => editar(usuario)}>Editar</button>
+                                        <button onClick={() => editar(usuario)}>{translate(locale, "edit")}</button>
                                         <button onClick={() => cambiarRol(usuario)}>
-                                            {usuario.rol === "ADMIN" ? "Hacer cliente" : "Hacer admin"}
+                                            {translate(locale, usuario.rol === "ADMIN" ? "makeCustomer" : "makeAdmin")}
                                         </button>
                                         <button className="admin-peligro" onClick={() => eliminar(usuario)}>
-                                            Eliminar
+                                            {translate(locale, "delete")}
                                         </button>
                                     </div>
                                 </td>
@@ -221,17 +246,21 @@ function PaginaAdminUsuarios() {
 
     return (
         <section className="admin-pagina">
-            <h2>{editandoId === null ? "Nuevo usuario" : `Editando usuario #${editandoId}`}</h2>
+            <h2>
+                {editandoId === null
+                    ? translate(locale, "newUser")
+                    : `${translate(locale, "editingUser")} #${editandoId}`}
+            </h2>
 
-            <div className="admin-form admin-form-estilizado">
+            <div ref={formularioRef} className="admin-form admin-form-estilizado">
                 <label>
-                    Nombre
+                    {translate(locale, "name")}
                     <input value={form.nombre} onChange={(e) => cambiarCampo("nombre", e.target.value)} />
                 </label>
                 {editandoId === null && (
                     <>
                         <label>
-                            Email
+                            {translate(locale, "email")}
                             <input
                                 type="email"
                                 value={form.email}
@@ -239,7 +268,7 @@ function PaginaAdminUsuarios() {
                             />
                         </label>
                         <label>
-                            Contraseña
+                            {translate(locale, "password")}
                             <input
                                 type="password"
                                 value={form.password}
@@ -247,26 +276,34 @@ function PaginaAdminUsuarios() {
                             />
                         </label>
                         <label>
-                            Rol
+                            {translate(locale, "role")}
                             <select value={form.rol} onChange={(e) => cambiarCampo("rol", e.target.value)}>
-                                <option value="">Selecciona...</option>
-                                <option value="CLIENTE">CLIENTE</option>
-                                <option value="ADMIN">ADMIN</option>
+                                <option value="">{translate(locale, "selectOne")}</option>
+                                <option value="CLIENTE">{translateRole("CLIENTE", locale)}</option>
+                                <option value="ADMIN">{translateRole("ADMIN", locale)}</option>
                             </select>
                         </label>
                     </>
                 )}
                 <div className="admin-acciones">
-                    <button onClick={guardar} disabled={guardando}>
-                        {guardando ? "Guardando..." : editandoId === null ? "Crear" : "Guardar cambios"}
+                    <button
+                        className={editandoId === null ? "admin-crear" : undefined}
+                        onClick={guardar}
+                        disabled={guardando}
+                    >
+                        {guardando
+                            ? translate(locale, "saving")
+                            : editandoId === null
+                                ? translate(locale, "create")
+                                : translate(locale, "saveChanges")}
                     </button>
-                    {editandoId !== null && <button onClick={cancelar}>Cancelar</button>}
+                    {editandoId !== null && <button onClick={cancelar}>{translate(locale, "cancel")}</button>}
                 </div>
             </div>
 
-            {error && <p className="admin-error">Error: {error}</p>}
+            {error && <p className="admin-error">{translate(locale, "errorPrefix")} {error}</p>}
 
-            <h2>Usuarios</h2>
+            <h2>{translate(locale, "adminUsers")}</h2>
             {contenido}
         </section>
     );

@@ -1,8 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PaginaLogin from "../components/PaginaLogin.jsx";
+const locale = Astro.currentLocale ?? "es";
 ---
 
-<BaseLayout titulo="Iniciar sesión | Café del L" ocultarTopBar>
-  <PaginaLogin client:load />
+<BaseLayout titulo="Iniciar sesión | Café del L" ocultarTopBar idiomaAlterno>
+  <PaginaLogin client:load locale={locale} />
 </BaseLayout>

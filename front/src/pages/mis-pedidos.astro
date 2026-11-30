@@ -2,9 +2,10 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import AvisoPago from "../components/AvisoPago.jsx";
 import MisPedidos from "../components/MisPedidos.jsx";
+const locale = Astro.currentLocale ?? "es";
 ---
 
-<BaseLayout titulo="Mis pedidos | Café del L">
-  <AvisoPago client:load />
-  <MisPedidos client:only="react" />
+<BaseLayout titulo="Mis pedidos | Café del L" idiomaAlterno>
+  <AvisoPago client:load locale={locale} />
+  <MisPedidos client:only="react" locale={locale} />
 </BaseLayout>

@@ -5,6 +5,7 @@ import { useDivisa } from "../store/divisa";
 import DetalleProductoSkeleton from "../components/DetalleProductoSkeleton";
 import { Image } from 'astro:assets';
 import "./DetalleProducto.css";
+import { translateProductName } from "../i18n/messages.js";
 
 const QUERY_PRODUCTO = `
   query($id: Int!) {
@@ -22,7 +23,7 @@ const QUERY_PRODUCTO = `
   }
 `;
 
-function DetalleProducto({ productoId, onAgregado, onVolver }) {
+function DetalleProducto({ productoId, onAgregado, onVolver, locale = "es" }) {
   const { agregarAlCarrito } = useCarrito();
   const moneda = useDivisa((estado) => estado.moneda);
   const tasas = useDivisa((estado) => estado.tasas);
@@ -69,15 +70,17 @@ function DetalleProducto({ productoId, onAgregado, onVolver }) {
     </div>
   );
 
+  const nombreProducto = translateProductName(producto.nombre, locale);
+
   return (
     <div className="producto-page">
       <button className="producto-back" onClick={onVolver}>← Ver más</button>
       <article className="producto-detail">
         <div className="producto-image-wrap">
-          <Image src={producto.imagen} alt={producto.nombre} />
+          <Image src={producto.imagen} alt={nombreProducto} />
         </div>
         <div className="producto-info">
-          <h2><span className="aurora-text">{producto.nombre}</span></h2>
+          <h2><span className="aurora-text">{nombreProducto}</span></h2>
           <p className="producto-category">Categoría: {producto.categoria.nombre}</p>
           <p className="producto-price">{convertir(producto.precio).toFixed(2)} {moneda}</p>
 

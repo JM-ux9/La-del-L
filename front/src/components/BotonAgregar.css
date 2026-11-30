@@ -1,6 +1,7 @@
 .modal-fondo {
   position: fixed;
   inset: 0;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   z-index: 1000;
   display: flex;
   align-items: center;
@@ -11,7 +12,7 @@
 .modal {
   width: min(90%, 360px);
   max-height: calc(100vh - 2rem);
-  max-height: calc(100dvh - 2rem);
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 2rem);
   overflow-y: auto;
   padding: 1.5rem;
   border-radius: 10px;
@@ -93,6 +94,29 @@
 
 .modal-acciones .modal-principal {
   background: #C8D6AF;
+}
+
+.producto-agotado {
+  display: inline-flex;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  margin: 0.4rem 0 0;
+  padding: 4px 5px;
+  border: 1px solid rgba(138, 28, 28, 0.2);
+  border-radius: 8px;
+  background: #f8e8e3;
+  color: #7d281d;
+  font-size: 0.9rem;
+  font-weight: 750;
+  text-align: center;
+}
+
+.agregar-carrito,
+.producto-agotado {
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
 @media (max-width: 420px) {

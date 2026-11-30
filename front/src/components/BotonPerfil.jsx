@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { localizedPath, translate } from "../i18n/messages.js";
 
 
 const ICONO_PERFIL = (
@@ -26,7 +27,7 @@ function leerUsuario() {
   }
 }
 
-function BotonPerfil() {
+function BotonPerfil({ locale = "es" }) {
   const [usuario, setUsuario] = useState(null);
 
   useEffect(() => {
@@ -40,10 +41,10 @@ function BotonPerfil() {
   return (
     <button
       className="topbar-perfil"
-      title="Perfil"
-      aria-label="Perfil"
+      title={translate(locale, "profile")}
+      aria-label={translate(locale, "profile")}
       onClick={() => {
-        window.location.href = "/perfil";
+        window.location.href = localizedPath("/perfil", locale);
       }}
     >
       {ICONO_PERFIL}

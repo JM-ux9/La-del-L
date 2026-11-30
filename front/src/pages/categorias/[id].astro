@@ -3,6 +3,9 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import SideBar from "../../components/SideBar.astro";
 import Main from "../../components/Main.astro";
 import { fetchGraphQL } from "../../services/api";
+import { localizedPath, translate, translateCategoryName } from "../../i18n/messages.js";
+
+const locale = Astro.currentLocale ?? "es";
 
 export async function getStaticPaths() {
   const data = (await fetchGraphQL(`
@@ -53,13 +56,13 @@ const productos = data.productos.filter(
 );
 ---
 
-<BaseLayout titulo={`${categoria.nombre} | Café del L`}>
+<BaseLayout titulo={`${translateCategoryName(categoria.nombre, locale)} | Café del L`} idiomaAlterno>
   <div class="inicio-contenido">
     <SideBar />
     <div>
-      <a class="categoria-back" href="/">← Volver</a>
-      <h2>{categoria.nombre}</h2>
-      <Main productos={productos} />
+      <a class="categoria-back" href={localizedPath("/", locale)}>← {translate(locale, "back")}</a>
+      <h2>{translateCategoryName(categoria.nombre, locale)}</h2>
+      <Main productos={productos} locale={locale} />
     </div>
   </div>
 </BaseLayout>

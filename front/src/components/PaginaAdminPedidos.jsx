@@ -3,6 +3,15 @@ import { fetchGraphQL } from "../services/api";
 import { createPortal } from "react-dom";
 import { suscribirPedidosEnVivo } from "../services/suscripciones";
 import "./BotonAgregar.css";
+import AdminConfirmacion from "./AdminConfirmacion.jsx";
+import {
+  formatMessage,
+  localizedPath,
+  translate,
+  translateError,
+  translateOrderStatus,
+  translateProductName,
+} from "../i18n/messages.js";
 
 const QUERY_DATOS = `
   query {
@@ -60,12 +69,13 @@ function leerUsuario() {
   }
 }
 
-function PaginaAdminPedidos() {
+function PaginaAdminPedidos({ locale = "es" }) {
   const [pedidos, setPedidos] = useState([]);
   const [abiertoId, setAbiertoId] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [minutos, setMinutos] = useState({});
+  const [confirmacion, setConfirmacion] = useState(null);
 
   async function cargarDatos() {
     setCargando(true);
@@ -74,7 +84,7 @@ function PaginaAdminPedidos() {
       const data = await fetchGraphQL(QUERY_DATOS);
       setPedidos(data.pedidosPagados);
     } catch (err) {
-      setError(err.message);
+      setError(translateError(err.message, locale));
     } finally {
       setCargando(false);
     }
@@ -85,14 +95,14 @@ function PaginaAdminPedidos() {
       const data = await fetchGraphQL(QUERY_DATOS);
       setPedidos(data.pedidosPagados);
     } catch (err) {
-      setError(err.message);
+      setError(translateError(err.message, locale));
     }
   }
 
   useEffect(() => {
     const usuario = leerUsuario();
     if (!usuario || usuario.rol !== "ADMIN") {
-      window.location.href = "/";
+      window.location.href = localizedPath("/", locale);
       return;
     }
 
@@ -115,7 +125,7 @@ function PaginaAdminPedidos() {
         });
       }, (err) => {
         console.error('Error subscription:', err);
-        setError(err?.message || 'Error en tiempo real');
+        setError(translateError(err?.message || "Error en tiempo real", locale));
       });
     })();
 
@@ -132,10 +142,11 @@ function PaginaAdminPedidos() {
     setAbiertoId(null);
   }
 
-  async function cambiarStatus(pedido, mutation, texto) {
-    if (!window.confirm(`¿Marcar el pedido #${pedido.id} como ${texto}?`)) {
-      return;
-    }
+  function solicitarCambioStatus(pedido, mutation, status) {
+    setConfirmacion({ pedido, mutation, status });
+  }
+
+  async function cambiarStatus(pedido, mutation) {
     setError(null);
     try {
       await fetchGraphQL(mutation, {
@@ -144,8 +155,15 @@ function PaginaAdminPedidos() {
       });
       await recargarDatos();
     } catch (err) {
-      setError(err.message);
+      setError(translateError(err.message, locale));
     }
+  }
+
+  function confirmarCambioStatus() {
+    if (!confirmacion) return;
+    const pendiente = confirmacion;
+    setConfirmacion(null);
+    cambiarStatus(pendiente.pedido, pendiente.mutation);
   }
 
   function botonesStatus(pedido) {
@@ -155,48 +173,48 @@ function PaginaAdminPedidos() {
           <select
             className="admin-selector-tiempo"
             value={minutos[pedido.id] || ""}
-            aria-label="Tiempo de preparación"
+            aria-label={translate(locale, "preparationTime")}
             onChange={(e) => setMinutos({ ...minutos, [pedido.id]: e.target.value })}
           >
-            <option value="">15 min (por defecto)</option>
-            <option value="20">20 min</option>
-            <option value="25">25 min</option>
-            <option value="30">30 min</option>
+            <option value="">{translate(locale, "defaultPreparationTime")}</option>
+            <option value="20">{translate(locale, "minutes").replace("{count}", "20")}</option>
+            <option value="25">{translate(locale, "minutes").replace("{count}", "25")}</option>
+            <option value="30">{translate(locale, "minutes").replace("{count}", "30")}</option>
           </select>
-          <button onClick={() => cambiarStatus(pedido, MUTATION_EN_PROCESO, "EN PROCESO")}>
-            En proceso
+          <button onClick={() => solicitarCambioStatus(pedido, MUTATION_EN_PROCESO, "EN PROCESO")}>
+            {translate(locale, "startProgress")}
           </button>
-          <button className="admin-peligro" onClick={() => cambiarStatus(pedido, MUTATION_CANCELADO, "CANCELADO")}>
-            Cancelar
+          <button className="admin-peligro" onClick={() => solicitarCambioStatus(pedido, MUTATION_CANCELADO, "CANCELADO")}>
+            {translate(locale, "cancelOrder")}
           </button>
         </>
       );
     } else if (pedido.status === "PENDIENTE") {
       return (
         <>
-          <button onClick={() => cambiarStatus(pedido, MUTATION_EN_PROCESO, "EN PROCESO")}>
-            En proceso
+          <button onClick={() => solicitarCambioStatus(pedido, MUTATION_EN_PROCESO, "EN PROCESO")}>
+            {translate(locale, "startProgress")}
           </button>
-          <button className="admin-peligro" onClick={() => cambiarStatus(pedido, MUTATION_CANCELADO, "CANCELADO")}>
-            Cancelar
+          <button className="admin-peligro" onClick={() => solicitarCambioStatus(pedido, MUTATION_CANCELADO, "CANCELADO")}>
+            {translate(locale, "cancelOrder")}
           </button>
         </>
       );
     } else if (pedido.status === "EN PROCESO") {
       return (
         <>
-          <button onClick={() => cambiarStatus(pedido, MUTATION_LISTO, "LISTO")}>
-            Listo
+          <button onClick={() => solicitarCambioStatus(pedido, MUTATION_LISTO, "LISTO")}>
+            {translate(locale, "markReady")}
           </button>
-          <button className="admin-peligro" onClick={() => cambiarStatus(pedido, MUTATION_CANCELADO, "CANCELADO")}>
-            Cancelar
+          <button className="admin-peligro" onClick={() => solicitarCambioStatus(pedido, MUTATION_CANCELADO, "CANCELADO")}>
+            {translate(locale, "cancelOrder")}
           </button>
         </>
       );
     } else if (pedido.status === "LISTO") {
       return (
-        <button onClick={() => cambiarStatus(pedido, MUTATION_ENTREGADO, "ENTREGADO")}>
-          Entregado
+        <button onClick={() => solicitarCambioStatus(pedido, MUTATION_ENTREGADO, "ENTREGADO")}>
+          {translate(locale, "markDelivered")}
         </button>
       );
     } else {
@@ -208,9 +226,9 @@ function PaginaAdminPedidos() {
 
   let contenido;
   if (cargando) {
-    contenido = <p>Cargando pedidos...</p>;
+    contenido = <p>{translate(locale, "loadingOrders")}</p>;
   } else if (pedidos.length === 0) {
-    contenido = <p>No hay pedidos pagados.</p>;
+    contenido = <p>{translate(locale, "noPaidOrders")}</p>;
   } else {
     contenido = (
       <div className="admin-tabla-contenedor">
@@ -218,24 +236,24 @@ function PaginaAdminPedidos() {
           <thead>
             <tr>
               <th scope="col">#</th>
-              <th scope="col">Fecha</th>
-              <th scope="col">Cliente</th>
-              <th scope="col">Total</th>
-              <th scope="col">Status</th>
-              <th scope="col">Acciones</th>
+              <th scope="col">{translate(locale, "date")}</th>
+              <th scope="col">{translate(locale, "customer")}</th>
+              <th scope="col">{translate(locale, "total")}</th>
+              <th scope="col">{translate(locale, "status")}</th>
+              <th scope="col">{translate(locale, "actions")}</th>
             </tr>
           </thead>
           <tbody>
             {pedidos.map((pedido) => (
               <tr key={pedido.id}>
                 <td data-label="#">{pedido.id}</td>
-                <td data-label="Fecha">{pedido.fecha}</td>
-                <td data-label="Cliente">{pedido.usuario ? pedido.usuario.nombre : "—"}</td>
-                <td data-label="Total">${Number(pedido.total).toFixed(2)}</td>
-                <td data-label="Status">{pedido.status}</td>
-                <td data-label="Acciones">
+                <td data-label={translate(locale, "date")}>{pedido.fecha}</td>
+                <td data-label={translate(locale, "customer")}>{pedido.usuario ? pedido.usuario.nombre : "—"}</td>
+                <td data-label={translate(locale, "total")}>${Number(pedido.total).toFixed(2)}</td>
+                <td data-label={translate(locale, "status")}>{translateOrderStatus(pedido.status, locale)}</td>
+                <td data-label={translate(locale, "actions")}>
                   <div className="admin-acciones">
-                    <button onClick={() => verDetalle(pedido)}>Ver</button>
+                    <button onClick={() => verDetalle(pedido)}>{translate(locale, "view")}</button>
                     {botonesStatus(pedido)}
                   </div>
                 </td>
@@ -249,48 +267,63 @@ function PaginaAdminPedidos() {
 
   return (
     <section className="admin-pagina">
-      {error && <p className="admin-error">Error: {error}</p>}
+      {error && <p className="admin-error">{translate(locale, "errorPrefix")} {error}</p>}
 
-      <h2>Pedidos pagados</h2>
+      <h2>{translate(locale, "paidOrders")}</h2>
       {contenido}
 
       {pedidoAbierto && createPortal(
         <div className="modal-fondo" onClick={cerrarDetalle}>
           <div className="modal modal-detalle" onClick={(e) => e.stopPropagation()}>
-            <p className="modal-titulo">Pedido #{pedidoAbierto.id}</p>
+            <p className="modal-titulo">{translate(locale, "orderDetails")} #{pedidoAbierto.id}</p>
             <p>
               {pedidoAbierto.usuario ? `${pedidoAbierto.usuario.nombre} (${pedidoAbierto.usuario.email})` : "—"}
             </p>
-            <p>{pedidoAbierto.fecha} · {pedidoAbierto.status}</p>
-            <p>Entrega: {pedidoAbierto.horaEntrega}</p>
+            <p>{pedidoAbierto.fecha} · {translateOrderStatus(pedidoAbierto.status, locale)}</p>
+            <p>{translate(locale, "delivery")}: {pedidoAbierto.horaEntrega}</p>
             <div className="admin-tabla-contenedor">
               <table className="admin-tabla">
                 <thead>
                   <tr>
-                    <th scope="col">Producto</th>
-                    <th scope="col">Cantidad</th>
-                    <th scope="col">Importe</th>
+                    <th scope="col">{translate(locale, "product")}</th>
+                    <th scope="col">{translate(locale, "quantity")}</th>
+                    <th scope="col">{translate(locale, "amount")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {pedidoAbierto.detalles.map((detalle) => (
                     <tr key={detalle.id}>
-                      <td data-label="Producto">{detalle.producto ? detalle.producto.nombre : "—"}</td>
-                      <td data-label="Cantidad">{detalle.cantidad}</td>
-                      <td data-label="Importe">${Number(detalle.importe).toFixed(2)}</td>
+                      <td data-label={translate(locale, "product")}>{detalle.producto ? translateProductName(detalle.producto.nombre, locale) : "—"}</td>
+                      <td data-label={translate(locale, "quantity")}>{detalle.cantidad}</td>
+                      <td data-label={translate(locale, "amount")}>${Number(detalle.importe).toFixed(2)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p><strong>Total: ${Number(pedidoAbierto.total).toFixed(2)}</strong></p>
+            <p><strong>{translate(locale, "total")}: ${Number(pedidoAbierto.total).toFixed(2)}</strong></p>
             <div className="modal-acciones">
-              <button onClick={cerrarDetalle}>Cerrar</button>
+              <button onClick={cerrarDetalle}>{translate(locale, "close")}</button>
             </div>
           </div>
         </div>,
         document.body
       )}
+      <AdminConfirmacion
+        open={Boolean(confirmacion)}
+        title={translate(locale, "confirmOrderTitle")}
+        message={confirmacion
+          ? formatMessage(locale, "confirmOrderStatus", {
+              id: confirmacion.pedido.id,
+              status: translateOrderStatus(confirmacion.status, locale),
+            })
+          : ""}
+        confirmLabel={translate(locale, "confirmAction")}
+        cancelLabel={translate(locale, "cancel")}
+        danger={confirmacion?.status === "CANCELADO"}
+        onClose={() => setConfirmacion(null)}
+        onConfirm={confirmarCambioStatus}
+      />
     </section>
   );
 }

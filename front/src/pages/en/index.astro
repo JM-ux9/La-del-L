@@ -1,0 +1,33 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Hero from "../../components/Hero.astro";
+import Context from "../../components/Context.jsx";
+import SideBar from "../../components/SideBar.astro";
+import Main from "../../components/Main.astro";
+import { fetchGraphQL } from "../../services/api";
+
+const locale = Astro.currentLocale ?? "en";
+const data = await fetchGraphQL(`
+  query {
+    productos(limite: 100) {
+      id
+      nombre
+      precio
+      categoria {
+        id
+      }
+      imagen
+      disponible
+    }
+  }
+`);
+---
+
+<BaseLayout titulo="Café del L" idiomaAlterno>
+  <Hero />
+  <Context client:idle locale={locale} />
+  <div class="inicio-contenido">
+    <SideBar />
+    <Main productos={data.productos} locale={locale} />
+  </div>
+</BaseLayout>

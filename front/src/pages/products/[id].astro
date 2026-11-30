@@ -4,6 +4,14 @@ import AgregarDetalle from "../../components/AgregarDetalle.jsx";
 import { fetchGraphQL } from "../../services/api";
 import "../../templates/DetalleProducto.css";
 import { Image } from 'astro:assets';
+import {
+  localizedPath,
+  translate,
+  translateCategoryName,
+  translateProductName,
+} from "../../i18n/messages.js";
+
+const locale = Astro.currentLocale ?? "es";
 
 interface Producto {
   id: number | string;
@@ -41,8 +49,9 @@ export async function getStaticPaths() {
 }
 
 const { producto } = Astro.props as { producto: Producto };
+const nombreProducto = translateProductName(producto.nombre, locale);
 const precio = Number(producto.precio);
-const precioFormateado = new Intl.NumberFormat("es-MX", {
+const precioFormateado = new Intl.NumberFormat(locale === "en" ? "en-US" : "es-MX", {
   style: "currency",
   currency: "MXN",
 }).format(precio);
@@ -51,9 +60,9 @@ const productoUrl = new URL(`/products/${producto.id}/`, siteUrl).toString();
 const productJsonLd = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "Product",
-  name: producto.nombre,
+  name: nombreProducto,
   ...(producto.imagen && { image: new URL(producto.imagen, siteUrl).toString() }),
-  category: producto.categoria.nombre,
+  category: translateCategoryName(producto.categoria.nombre, locale),
   url: productoUrl,
   ...(Number.isFinite(precio) &&
     precio >= 0 && {
@@ -73,28 +82,28 @@ const productJsonLd = JSON.stringify({
 }).replace(/</g, "\\u003c");
 ---
 
-<BaseLayout titulo={`${producto.nombre} | Café del L`}>
+<BaseLayout titulo={`${nombreProducto} | Café del L`} idiomaAlterno>
   <script type="application/ld+json" set:html={productJsonLd} />
   <section class="detalle-producto">
     <div class="detalle-producto-inner">
-      <a class="detalle-producto-back" href={`/categorias/${producto.categoria.id}`}>← Volver</a>
+      <a class="detalle-producto-back" href={localizedPath(`/categorias/${producto.categoria.id}`, locale)}>← {translate(locale, "back")}</a>
 
       <article class="detalle-producto-card">
         <figure class="detalle-producto-media">
-          <Image src={producto.imagen} alt={producto.nombre} loading="eager" fetchpriority="high" width={500} height={500} style="width: 100%; aspect-ratio: 1 / 1; object-fit: cover;" />
+          <Image src={producto.imagen} alt={nombreProducto} loading="eager" fetchpriority="high" width={500} height={500} style="width: 100%; aspect-ratio: 1 / 1; object-fit: cover;" />
         </figure>
 
         <div class="detalle-producto-info">
-          <p class="detalle-producto-kicker">{producto.categoria.nombre}</p>
-          <h2>{producto.nombre}</h2>
+          <p class="detalle-producto-kicker">{translateCategoryName(producto.categoria.nombre, locale)}</p>
+          <h2>{nombreProducto}</h2>
           <p class="detalle-producto-precio">
-            {Number.isFinite(precio) ? precioFormateado : "Precio no disponible"}
+            {Number.isFinite(precio) ? precioFormateado : translate(locale, "priceUnavailable")}
           </p>
 
           {producto.disponible ? (
-            <AgregarDetalle client:idle producto={producto} />
+            <AgregarDetalle client:idle producto={producto} locale={locale} />
           ) : (
-            <p class="detalle-producto-agotado">Agotado por ahora</p>
+            <p class="detalle-producto-agotado">{translate(locale, "unavailable")}</p>
           )}
         </div>
       </article>

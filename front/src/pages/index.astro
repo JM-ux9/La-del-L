@@ -5,7 +5,9 @@ import Context from "../components/Context.jsx";
 import SideBar from "../components/SideBar.astro";
 import Main from "../components/Main.astro";
 import { fetchGraphQL } from "../services/api";
+import { translate } from "../i18n/messages.js";
 
+const locale = Astro.currentLocale ?? "es";
 
 const data = await fetchGraphQL(`
   query {
@@ -23,11 +25,11 @@ const data = await fetchGraphQL(`
 `);
 ---
 
-<BaseLayout titulo="Café del L">
+<BaseLayout titulo="Café del L" idiomaAlterno>
   <Hero />
-  <Context client:idle />
+  <Context client:idle locale={locale} />
   <div class="inicio-contenido">
     <SideBar />
-    <Main productos={data.productos} />
+    <Main productos={data.productos} locale={locale} />
   </div>
 </BaseLayout>

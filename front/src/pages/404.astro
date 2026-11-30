@@ -1,11 +1,14 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import NotFound from "../components/404.jsx";
+import { translate } from "../i18n/messages.js";
+
+const locale = Astro.currentLocale ?? "es";
 ---
 
 <BaseLayout
-  titulo="Página no encontrada | Café del L"
-  descripcion="La página que buscas no está disponible. Vuelve al inicio de Café del L."
+  titulo={`${translate(locale, "notFoundTitle")} | Café del L`}
+  descripcion={translate(locale, "notFoundMessage")}
 >
-  <NotFound />
+  <NotFound client:load locale={locale} />
 </BaseLayout>

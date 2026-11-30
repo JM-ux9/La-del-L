@@ -1,5 +1,6 @@
 ﻿import { useState } from "react";
 import { fetchGraphQL } from "../services/api";
+import { localizedPath, translate, translateError } from "../i18n/messages.js";
 import "./PaginaPerfil.css";
 
 function leerUsuario() {
@@ -10,7 +11,7 @@ function leerUsuario() {
   }
 }
 
-function PaginaPerfil() {
+function PaginaPerfil({ locale = "es" }) {
   const usuario = leerUsuario();
   const [nuevoNombre, setNuevoNombre] = useState(usuario?.nombre || "");
   const [email, setEmail] = useState(usuario?.email || "");
@@ -24,7 +25,7 @@ function PaginaPerfil() {
   const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
 
   function volver() {
-    window.location.href = "/";
+    window.location.href = localizedPath("/", locale);
   }
 
   async function guardarNombre() {
@@ -44,7 +45,7 @@ function PaginaPerfil() {
       setMostrarConfirmacion(true);
     } catch (err) {
       setMostrarError(true);
-      setMensajeError(err.message);
+      setMensajeError(translateError(err.message, locale));
     } finally {
       setEnviando(false);
     }
@@ -53,12 +54,12 @@ function PaginaPerfil() {
   async function cambiarContrasenia() {
     if (nueva !== confirmar) {
       setMostrarError(true);
-      setMensajeError("Las contraseñas no coinciden.");
+      setMensajeError(translate(locale, "passwordsMismatch"));
       return;
     }
     if (nueva.length < 8) {
       setMostrarError(true);
-      setMensajeError("La contraseña debe tener al menos 8 caracteres.");
+      setMensajeError(translate(locale, "passwordMustBe8Chars"));
       return;
     }
     setEnviando(true);
@@ -74,7 +75,11 @@ function PaginaPerfil() {
       setMostrarConfirmacion(true);
     } catch (err) {
       setMostrarError(true);
-      setMensajeError(err.message === "Credenciales inválidas" ? "La contraseña actual es incorrecta" : err.message);
+      setMensajeError(
+        err.message === "Credenciales inválidas"
+          ? translate(locale, "incorrectCurrentPassword")
+          : translateError(err.message, locale)
+      );
     } finally {
       setEnviando(false);
     }
@@ -83,10 +88,10 @@ function PaginaPerfil() {
   if (!usuario) {
     return (
       <section className="perfil-page">
-        <a className="miPedido-back" href="/">← Volver</a>
-        <h2>Perfil</h2>
-        <p>No se pudo cargar la información del usuario.</p>
-        <button className="perfil-volver" onClick={volver}>Ir al inicio</button>
+        <a className="miPedido-back" href={localizedPath("/", locale)}>← {translate(locale, "back")}</a>
+        <h2>{translate(locale, "profile")}</h2>
+        <p>{translate(locale, "userInfoUnavailable")}</p>
+        <button className="perfil-volver" onClick={volver}>{translate(locale, "goHome")}</button>
       </section>
     );
   }
@@ -102,34 +107,34 @@ function PaginaPerfil() {
   return (
     <>
       <section className="perfil-page">
-      <a className="miPedido-back" href="/">← Volver</a>
-      <h2>Perfil</h2>
+      <a className="miPedido-back" href={localizedPath("/", locale)}>← {translate(locale, "back")}</a>
+      <h2>{translate(locale, "profile")}</h2>
 
       <div className="perfil-panel">
         <div className="perfil-campo">
-          <span>Nombre</span>
+          <span>{translate(locale, "name")}</span>
           <input
             type="text"
             value={nuevoNombre}
             onChange={(e) => setNuevoNombre(e.target.value)}
             placeholder={usuario.nombre || ""}
-            aria-label="Nombre"
+            aria-label={translate(locale, "name")}
           />
         </div>
         <button className="perfil-boton" onClick={guardarNombre} disabled={enviando}>
-          {enviando ? "Guardando..." : "Guardar nombre"}
+          {enviando ? translate(locale, "saving") : translate(locale, "saveName")}
         </button>
 
         <div className="perfil-divisor"></div>
 
         <div className="perfil-campo">
-          <span>Correo electrónico</span>
+          <span>{translate(locale, "email")}</span>
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={usuario.email || ""}
-            aria-label="Correo electrónico"
+            aria-label={translate(locale, "email")}
             disabled
           />
         </div>
@@ -137,37 +142,37 @@ function PaginaPerfil() {
         <div className="perfil-divisor"></div>
 
         <div className="perfil-campo">
-          <span>Contraseña actual</span>
+          <span>{translate(locale, "currentPassword")}</span>
           <input
             type="password"
             value={actual}
             onChange={(e) => setActual(e.target.value)}
             placeholder="••••••••"
-            aria-label="Contraseña actual"
+            aria-label={translate(locale, "currentPassword")}
           />
         </div>
         <div className="perfil-campo">
-          <span>Nueva contraseña</span>
+          <span>{translate(locale, "newPassword")}</span>
           <input
             type="password"
             value={nueva}
             onChange={(e) => setNueva(e.target.value)}
-            placeholder="Mínimo 8 caracteres"
-            aria-label="Nueva contraseña"
+            placeholder={translate(locale, "passwordMin")}
+            aria-label={translate(locale, "newPassword")}
           />
         </div>
         <div className="perfil-campo">
-          <span>Confirmar nueva contraseña</span>
+          <span>{translate(locale, "confirmNewPassword")}</span>
           <input
             type="password"
             value={confirmar}
             onChange={(e) => setConfirmar(e.target.value)}
             placeholder="••••••••"
-            aria-label="Confirmar nueva contraseña"
+            aria-label={translate(locale, "confirmNewPassword")}
           />
         </div>
         <button className="perfil-boton" onClick={cambiarContrasenia} disabled={enviando}>
-          {enviando ? "Cambiando..." : "Cambiar contraseña"}
+          {enviando ? translate(locale, "changing") : translate(locale, "changePassword")}
         </button>
       </div>
     </section>
@@ -181,8 +186,8 @@ function PaginaPerfil() {
               <path d="M 70 100 L 90 120 L 130 80" stroke="#FFF8E7" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none" />
             </svg>
           </div>
-          <p className="perfil-confirmacion-mensaje">Los cambios se guardaron correctamente.</p>
-          <button className="perfil-confirmacion-boton" type="button" onClick={cerrarConfirmacion}>Aceptar</button>
+          <p className="perfil-confirmacion-mensaje">{translate(locale, "changesSaved")}</p>
+          <button className="perfil-confirmacion-boton" type="button" onClick={cerrarConfirmacion}>{translate(locale, "accept")}</button>
         </div>
       </div>
     )}
@@ -197,7 +202,7 @@ function PaginaPerfil() {
             </svg>
           </div>
           <p className="perfil-error-mensaje">{mensajeError}</p>
-          <button className="perfil-error-boton" type="button" onClick={cerrarError}>Aceptar</button>
+          <button className="perfil-error-boton" type="button" onClick={cerrarError}>{translate(locale, "accept")}</button>
         </div>
       </div>
     )}
