@@ -32,6 +32,7 @@ class Usuario:
     email: str
     password: strawberry.Private[str]
     rol: Rol
+    activo: bool
 
 @strawberry.type
 class AuthPayload:
@@ -64,7 +65,7 @@ class UsuarioQueries:
         requerir_admin(info)
 
         async with pool.acquire() as conn:
-            rows = await conn.fetch("SELECT id, nombre, email, rol FROM usuario;")
+            rows = await conn.fetch("SELECT id, nombre, email, rol, activo FROM usuario WHERE activo = TRUE;")
 
         return [Usuario(**(dict(r) | {"password": ""})) for r in rows]
 
@@ -74,7 +75,7 @@ class UsuarioQueries:
         requerir_admin(info)
 
         async with pool.acquire() as conn:
-            row = await conn.fetchrow("SELECT id, nombre, email, rol FROM usuario WHERE id = $1;", id)
+            row = await conn.fetchrow("SELECT id, nombre, email, rol, activo FROM usuario WHERE id = $1;", id)
 
         return Usuario(**(dict(row) | {"password": ""})) if row else None
 
@@ -117,7 +118,7 @@ class UsuarioMutations:
         pool = info.context["pool"]
 
         async with pool.acquire() as conn:
-            row = await conn.fetchrow("SELECT * FROM usuario WHERE lower(email) = lower($1)", datos.email.strip())
+            row = await conn.fetchrow("SELECT * FROM usuario WHERE lower(email) = lower($1) AND activo = TRUE", datos.email.strip())
             if row is None or not pwd_context.verify(datos.password, row["password"]):
                     raise Exception("Credenciales inválidas")
             access_token = generar_access_token({"usuario_id": row["id"], "email": row["email"], "rol": row["rol"]})
@@ -207,7 +208,7 @@ class UsuarioMutations:
         usuario = requerir_usuario(info)
 
         async with pool.acquire() as conn:
-            row = await conn.execute("UPDATE usuario SET nombre = $1 WHERE id = $2;", name, usuario["usuario_id"])
+            row = await conn.execute("UPDATE usuario SET nombre = $1 WHERE id = $2 AND activo = TRUE;", name, usuario["usuario_id"])
 
         return True
 
@@ -219,13 +220,13 @@ class UsuarioMutations:
             usuario = requerir_usuario(info)
 
             async with pool.acquire() as conn:
-                row = await conn.fetchrow("SELECT * FROM usuario WHERE email = $1", usuario["email"])
+                row = await conn.fetchrow("SELECT * FROM usuario WHERE email = $1 AND activo = TRUE", usuario["email"])
                 if row is None or not pwd_context.verify(pswd, row["password"]):
                     raise Exception("Credenciales inválidas")
                     return False
                 
                 hashed = pwd_context.hash(new_pswd)
-                row = await conn.execute("UPDATE usuario SET password = $1 WHERE id = $2", hashed, usuario["usuario_id"])
+                row = await conn.execute("UPDATE usuario SET password = $1 WHERE id = $2 AND activo = TRUE", hashed, usuario["usuario_id"])
                 
             return True
         except Exception as e:
@@ -238,7 +239,7 @@ class UsuarioMutations:
         requerir_admin(info)
         
         async with pool.acquire() as conn:
-            row = await conn.execute("UPDATE usuario SET rol = 'ADMIN' WHERE id = $1", id)
+            row = await conn.execute("UPDATE usuario SET rol = 'ADMIN' WHERE id = $1 AND activo = TRUE", id)
 
         return True
 
@@ -252,7 +253,7 @@ class UsuarioMutations:
             raise Exception("El nombre es obligatorio")
 
         async with pool.acquire() as conn:
-            row = await conn.execute("UPDATE usuario SET nombre = $1 WHERE id = $2;", nombre, id)
+            row = await conn.execute("UPDATE usuario SET nombre = $1 WHERE id = $2 AND activo = TRUE;", nombre, id)
 
         return True
 
@@ -267,7 +268,7 @@ class UsuarioMutations:
 
         async with pool.acquire() as conn:
             await conn.execute("DELETE FROM refresh_tokens WHERE usuario_id = $1", id)
-            row = await conn.execute("DELETE FROM usuario WHERE id = $1", id)
+            row = await conn.execute("UPDATE usuario SET activo = FALSE WHERE id = $1", id)
 
         return True
 
@@ -281,6 +282,6 @@ class UsuarioMutations:
             raise Exception("No puedes quitarte el rol de administrador")
 
         async with pool.acquire() as conn:
-            row = await conn.execute("UPDATE usuario SET rol = 'CLIENTE' WHERE id = $1", id)
+            row = await conn.execute("UPDATE usuario SET rol = 'CLIENTE' WHERE id = $1 AND activo = TRUE", id)
 
         return True

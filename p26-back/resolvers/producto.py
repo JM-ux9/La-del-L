@@ -14,6 +14,7 @@ class Producto:
     categoria_id: strawberry.Private[int]
     disponible: Optional[bool] = None
     temperatura: Optional[str] = None
+    activo: bool
 
     @strawberry.field
     async def categoria(
@@ -41,7 +42,7 @@ class ProductoQueries:
     async def productos(self, info: strawberry.Info, limite: Optional[int] = None, desde: Optional[int] = None) -> List[Producto]:
         pool = info.context["pool"]
         async with pool.acquire() as conn:
-            rows = await conn.fetch("SELECT * FROM producto ORDER BY id LIMIT $1 OFFSET $2", limite or 10, desde or 0)
+            rows = await conn.fetch("SELECT * FROM producto WHERE activo = TRUE ORDER BY id LIMIT $1 OFFSET $2", limite or 10, desde or 0)
             return [Producto(**dict(r)) for r in rows]
 
     @strawberry.field
@@ -50,6 +51,7 @@ class ProductoQueries:
         async with pool.acquire() as conn:
             row = await conn.fetchrow("SELECT * FROM producto WHERE id = $1", id)
             return Producto(**dict(row)) if row else None
+        
     @strawberry.field
     async def productos_por_temperatura(self, info: strawberry.Info, temperatura: str) -> List[Producto]:
         pool = info.context["pool"]
@@ -59,6 +61,16 @@ class ProductoQueries:
                 temperatura
             )
             return [Producto(**dict(r)) for r in rows]
+
+    @strawberry.field
+    async def productos_eliminados(self, info: strawberry.Info) -> List[Producto]:
+        pool = info.context["pool"]
+        async with pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT * FROM producto WHERE activo = FALSE ORDER BY id"
+            )
+            return [Producto(**dict(r)) for r in rows]
+        
 @strawberry.type
 class ProductoMutations:
     @strawberry.mutation
@@ -97,7 +109,17 @@ class ProductoMutations:
         requerir_admin(info)
         pool = info.context["pool"]
         async with pool.acquire() as conn:
-            result = await conn.execute("DELETE FROM producto WHERE id = $1", id)
+            result = await conn.execute("UPDATE producto SET activo = FALSE WHERE id = $1", id)
             if not result.endswith("1"):
                 raise Exception(f"No existe el producto {id}")
+            return True
+
+    @strawberry.mutation
+    async def restaurar_producto(self, info: strawberry.Info, id: int) -> bool:
+        requerir_admin(info)
+        pool = info.context["pool"]
+        async with pool.acquire() as conn:
+            result = await conn.execute("UPDATE producto SET activo = TRUE WHERE id = $1", id)
+            if not result:
+                raise Exception(f"No se pudo restaurar el producto {id}")
             return True

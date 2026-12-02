@@ -33,6 +33,7 @@ type Mutation {
   crearProducto(datos: ProductoInput!): Producto!
   actualizarProducto(id: Int!, datos: ProductoInput!): Producto
   eliminarProducto(id: Int!): Boolean!
+  restaurarProducto(id: Int!): Boolean!
   setInProgress(id: Int!, minutos: Int = null): Boolean!
   setEntrega(id: Int!, minutos: Int!): Boolean!
   setReady(id: Int!): Boolean!
@@ -72,6 +73,7 @@ type Producto {
   imagen: String
   disponible: Boolean
   temperatura: String
+  activo: Boolean!
   categoria: Categoria!
 }
 
@@ -95,6 +97,7 @@ type Query {
   productos(limite: Int = null, desde: Int = null): [Producto!]!
   producto(id: Int!): Producto
   productosPorTemperatura(temperatura: String!): [Producto!]!
+  productosEliminados: [Producto!]!
   categorias: [Categoria!]!
   categoria(id: Int!): Categoria
   pedidosPagados(limite: Int = null, desde: Int = null): [Pedido!]!
@@ -143,6 +146,7 @@ type Usuario {
   nombre: String!
   email: String!
   rol: RolEnum!
+  activo: Boolean!
 }
 
 input UsuarioInput {
