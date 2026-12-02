@@ -224,7 +224,8 @@ class UsuarioMutations:
                 if row is None or not pwd_context.verify(pswd, row["password"]):
                     raise Exception("Credenciales inválidas")
                     return False
-                
+                if len(new_pswd) < 8:
+                    raise Exception("Nueva contraseña demasiado corta")
                 hashed = pwd_context.hash(new_pswd)
                 row = await conn.execute("UPDATE usuario SET password = $1 WHERE id = $2 AND activo = TRUE", hashed, usuario["usuario_id"])
                 

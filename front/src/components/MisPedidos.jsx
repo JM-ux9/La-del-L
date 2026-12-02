@@ -55,7 +55,7 @@ function MisPedidos({ locale = "es" }) {
       await cargarPedidos();
       cancelar = suscribirMisPedidosActivos((pedido) => {
         setPedidos((prev) => {
-          const excluidos = new Set(["CANCELADO", "RECHAZADO"]);
+          const excluidos = new Set(["RECHAZADO"]);
           if (excluidos.has(pedido.status)) {
             return prev.filter((p) => p.id !== pedido.id);
           }

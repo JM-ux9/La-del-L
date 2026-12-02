@@ -75,7 +75,7 @@ class PedidoSubscriptions:
                     "to_char(hora_entrega AT TIME ZONE 'America/Mexico_City', 'HH24:MI') AS hora_entrega, "
                     "total, status, usuario_id "
                     "FROM pedido "
-                    "WHERE usuario_id = $1 AND status NOT IN ('CANCELADO', 'RECHAZADO') "
+                    "WHERE usuario_id = $1 AND status NOT IN ('RECHAZADO') "
                     "ORDER BY id DESC",
                     usuario_id,
                 )
