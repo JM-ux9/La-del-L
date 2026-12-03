@@ -136,6 +136,8 @@ type Query {
   categoriasMasVendidas: [CategoriaVendida!]!
   listarUsuarios: [Usuario!]!
   userById(id: Int!): Usuario
+  getFacturas: [FacturaOutput!]!
+  getFacturaXml(pedidoId: Int!): String
   pdfFactura(pedidoId: Int!): String
 }
 

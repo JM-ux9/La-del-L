@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from typing import Optional, List
 import strawberry
 from strawberry.types import Info
+from auth import requerir_usuario, requerir_admin
 
 from pdf_factura import generar_pdf_desde_json
 
@@ -241,9 +242,29 @@ async def _procesar_factura_individual(
 
 @strawberry.type
 class FacturaQueries:
+    @strawberry.field
+    async def get_facturas(self, info: Info) -> List[FacturaOutput]:
+        requerir_admin(info)
+        pool = info.context["pool"]
+        async with pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT id, pedido_id, serie, folio, fecha, forma_pago, rfc_receptor, nombre_receptor, total, xml_cfdi::text FROM facturas"
+            )
+        return [FacturaOutput(**dict(r)) for r in rows]
+
+    @strawberry.field
+    async def get_factura_xml(self, info: Info, pedido_id: int) -> Optional[str]:
+        requerir_usuario(info)
+        pool = info.context["pool"]
+        async with pool.acquire() as conn:
+            row = await conn.fetchval(
+                "SELECT xml_cfdi::text FROM facturas WHERE pedido_id = $1", pedido_id
+            )
+        return row
 
     @strawberry.field
     async def pdf_factura(self, info: Info, pedido_id: int) -> Optional[str]:
+        requerir_usuario(info)
         """Devuelve el PDF en Base64 para un pedido ya facturado."""
         pool = info.context["request"].app.state.pool
         usuario_actual = info.context.get("usuario")
@@ -281,6 +302,7 @@ class FacturaMutation:
         pedido_id: int,
         receptor: Optional[ReceptorInput] = None
     ) -> FacturaOutput:
+        requerir_usuario(info)
         pool = info.context["request"].app.state.pool
         usuario_actual = info.context.get("usuario")
         if not usuario_actual:
@@ -301,6 +323,7 @@ class FacturaMutation:
         receptor: Optional[ReceptorInput] = None,
         solo_usuario_actual: bool = True
     ) -> List[FacturaOutput]:
+        requerir_admin(info)
         pool = info.context["request"].app.state.pool
         usuario_actual = info.context.get("usuario")
 
