@@ -24,6 +24,20 @@ type DetallePedido {
   producto: Producto!
 }
 
+type FacturaOutput {
+  id: String!
+  pedidoId: Int!
+  serie: String!
+  folio: String!
+  fecha: String!
+  formaPago: String!
+  rfcReceptor: String!
+  nombreReceptor: String!
+  total: Float!
+  xmlCfdi: String!
+  pdfBase64: String
+}
+
 input LoginInput {
   email: String!
   password: String!
@@ -50,6 +64,8 @@ type Mutation {
   actualizarNombreUsuario(id: Int!, nombre: String!): Boolean!
   eliminarUsuario(id: Int!): Boolean!
   descendUser(id: Int!): Boolean!
+  generarFactura(pedidoId: Int!, receptor: ReceptorInput = null): FacturaOutput!
+  generarFacturasUltimoMes(receptor: ReceptorInput = null, soloUsuarioActual: Boolean! = true): [FacturaOutput!]!
 }
 
 type Pedido {
@@ -74,6 +90,7 @@ type Producto {
   disponible: Boolean
   temperatura: String
   activo: Boolean!
+  claveProductoSat: String!
   categoria: Categoria!
 }
 
@@ -84,6 +101,7 @@ input ProductoInput {
   categoria: Int!
   disponible: Boolean = null
   temperatura: String = null
+  claveProductoSat: String!
 }
 
 type ProductoVendido {
@@ -118,6 +136,15 @@ type Query {
   categoriasMasVendidas: [CategoriaVendida!]!
   listarUsuarios: [Usuario!]!
   userById(id: Int!): Usuario
+  pdfFactura(pedidoId: Int!): String
+}
+
+input ReceptorInput {
+  rfc: String!
+  nombre: String!
+  domicilioFiscalCp: String!
+  regimenFiscal: String!
+  usoCfdi: String!
 }
 
 type RefreshPayload {

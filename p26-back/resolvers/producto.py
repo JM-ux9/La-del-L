@@ -15,6 +15,7 @@ class Producto:
     disponible: Optional[bool] = None
     temperatura: Optional[str] = None
     activo: bool
+    clave_producto_sat: str
 
     @strawberry.field
     async def categoria(
@@ -35,6 +36,7 @@ class ProductoInput:
     categoria: int
     disponible: Optional[bool] = None
     temperatura: Optional[str] = None
+    clave_producto_sat: str
 
 @strawberry.type
 class ProductoQueries:
@@ -83,7 +85,7 @@ class ProductoMutations:
                 datos.disponible = True
             if datos.imagen is None:
                 datos.imagen = f"https://placehold.co/600x400/blue/white?text={datos.nombre.replace(' ', '+')}"
-            row = await conn.fetchrow("INSERT INTO producto (nombre, precio, imagen, categoria_id, disponible, temperatura) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *", datos.nombre, datos.precio, datos.imagen, datos.categoria, datos.disponible, datos.temperatura)
+            row = await conn.fetchrow("INSERT INTO producto (nombre, precio, imagen, categoria_id, disponible, temperatura, clave_producto_sat) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *", datos.nombre, datos.precio, datos.imagen, datos.categoria, datos.disponible, datos.temperatura, datos.clave_producto_sat)
             return Producto(**dict(row))
 
     @strawberry.mutation
@@ -99,7 +101,7 @@ class ProductoMutations:
             disponible = True if datos.disponible is None else datos.disponible
 
             row = await conn.fetchrow(
-                "UPDATE producto SET nombre = $1, precio = $2, imagen = $3, categoria_id = $4, disponible = $5, temperatura = $6 WHERE id = $7 RETURNING *",
+                "UPDATE producto SET nombre = $1, precio = $2, imagen = $3, categoria_id = $4, disponible = $5, temperatura = $6, clave_producto_sat = $7 WHERE id = $8 RETURNING *",
                 datos.nombre.strip(), datos.precio, imagen, datos.categoria, disponible, datos.temperatura, id
             )
             return Producto(**dict(row)) if row else None
