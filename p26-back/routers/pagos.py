@@ -143,9 +143,9 @@ async def _marcar_pedido(pool, pedido_id: int, estado: str) -> None:
         eventos.publicar(eventos.CANAL_PEDIDOS, pedido_id)
 
 async def _marcar_tipo_pago(pool, pedido_id: int, tipo_pago: str) -> None:
-    async with pool.acquiure() as conn:
+    async with pool.acquire() as conn:
         await conn.execute(
-            "UPDATE pedido SET tipo_pago = $1 WHERE id = $2 AND status <> 'PAGADO'",
+            "UPDATE pedido SET tipo_pago = $1 WHERE id = $2 AND status = 'PAGADO'",
             tipo_pago,
             pedido_id,
         ) 
