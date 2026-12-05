@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
 import { fetchGraphQL } from "../services/api";
 import "./BotonAgregar.css";
+import AdminConfirmacion from "./AdminConfirmacion.jsx";
+import {
+  formatMessage,
+  localizedPath,
+  translate,
+  translateError,
+  translateOrderStatus,
+} from "../i18n/messages.js";
 
 const QUERY_PEDIDOS_LISTOS = `
   query {
@@ -30,11 +38,12 @@ function leerUsuario() {
   }
 }
 
-function PaginaAdminPedidosListos() {
+function PaginaAdminPedidosListos({ locale = "es" }) {
   const [pedidos, setPedidos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [entregandoId, setEntregandoId] = useState(null);
+  const [pedidoPorConfirmar, setPedidoPorConfirmar] = useState(null);
 
   async function cargarPedidos() {
     setCargando(true);
@@ -43,7 +52,7 @@ function PaginaAdminPedidosListos() {
       const data = await fetchGraphQL(QUERY_PEDIDOS_LISTOS);
       setPedidos(data.pedidosListos || []);
     } catch (err) {
-      setError(err.message);
+      setError(translateError(err.message, locale));
     } finally {
       setCargando(false);
     }
@@ -52,38 +61,41 @@ function PaginaAdminPedidosListos() {
   useEffect(() => {
     const usuario = leerUsuario();
     if (!usuario || usuario.rol !== "ADMIN") {
-      window.location.href = "/";
+      window.location.href = localizedPath("/", locale);
       return;
     }
     cargarPedidos();
   }, []);
 
   async function marcarEntregado(pedido) {
-    if (!window.confirm(`¿Marcar el pedido #${pedido.id} como ENTREGADO?`)) {
-      return;
-    }
-    
     setError(null);
     setEntregandoId(pedido.id);
     try {
       const resultado = await fetchGraphQL(MUTATION_ENTREGADO, { id: pedido.id });
       if (!resultado.setDelivered) {
-        throw new Error("No se pudo marcar el pedido como entregado.");
+        throw new Error(translate(locale, "couldNotMarkDelivered"));
       }
       const data = await fetchGraphQL(QUERY_PEDIDOS_LISTOS);
       setPedidos(data.pedidosListos || []);
     } catch (err) {
-      setError(err.message);
+      setError(translateError(err.message, locale));
     } finally {
       setEntregandoId(null);
     }
   }
 
+  function confirmarEntrega() {
+    if (!pedidoPorConfirmar) return;
+    const pedido = pedidoPorConfirmar;
+    setPedidoPorConfirmar(null);
+    marcarEntregado(pedido);
+  }
+
   let contenido;
   if (cargando) {
-    contenido = <p>Cargando pedidos...</p>;
+    contenido = <p>{translate(locale, "loadingOrders")}</p>;
   } else if (pedidos.length === 0) {
-    contenido = <p>No hay pedidos listos para entregar.</p>;
+    contenido = <p>{translate(locale, "noReadyOrders")}</p>;
   } else {
     contenido = (
       <div className="admin-tabla-contenedor">
@@ -91,28 +103,30 @@ function PaginaAdminPedidosListos() {
           <thead>
             <tr>
               <th scope="col">#</th>
-              <th scope="col">Fecha</th>
-              <th scope="col">Cliente</th>
-              <th scope="col">Total</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Acciones</th>
+              <th scope="col">{translate(locale, "date")}</th>
+              <th scope="col">{translate(locale, "customer")}</th>
+              <th scope="col">{translate(locale, "total")}</th>
+              <th scope="col">{translate(locale, "status")}</th>
+              <th scope="col">{translate(locale, "actions")}</th>
             </tr>
           </thead>
           <tbody>
             {pedidos.map((pedido) => (
               <tr key={pedido.id}>
                 <td data-label="#">{pedido.id}</td>
-                <td data-label="Fecha">{pedido.fecha}</td>
-                <td data-label="Cliente">{pedido.usuario ? pedido.usuario.nombre : "—"}</td>
-                <td data-label="Total">${Number(pedido.total).toFixed(2)}</td>
-                <td data-label="Estado">{pedido.status}</td>
-                <td data-label="Acciones">
+                <td data-label={translate(locale, "date")}>{pedido.fecha}</td>
+                <td data-label={translate(locale, "customer")}>{pedido.usuario ? pedido.usuario.nombre : "—"}</td>
+                <td data-label={translate(locale, "total")}>${Number(pedido.total).toFixed(2)}</td>
+                <td data-label={translate(locale, "status")}>{translateOrderStatus(pedido.status, locale)}</td>
+                <td data-label={translate(locale, "actions")}>
                   <button
                     type="button"
-                    onClick={() => marcarEntregado(pedido)}
+                    onClick={() => setPedidoPorConfirmar(pedido)}
                     disabled={entregandoId === pedido.id}
                   >
-                    {entregandoId === pedido.id ? "Actualizando..." : "Marcar entregado"}
+                    {entregandoId === pedido.id
+                      ? translate(locale, "updating")
+                      : translate(locale, "markDelivered")}
                   </button>
                 </td>
               </tr>
@@ -125,9 +139,23 @@ function PaginaAdminPedidosListos() {
 
   return (
     <section className="admin-pagina">
-      <h2>Pedidos listos</h2>
-      {error && <p className="admin-error">Error: {error}</p>}
+      <h2>{translate(locale, "readyOrders")}</h2>
+      {error && <p className="admin-error">{translate(locale, "errorPrefix")} {error}</p>}
       {contenido}
+      <AdminConfirmacion
+        open={Boolean(pedidoPorConfirmar)}
+        title={translate(locale, "confirmOrderTitle")}
+        message={pedidoPorConfirmar
+          ? formatMessage(locale, "confirmOrderStatus", {
+              id: pedidoPorConfirmar.id,
+              status: translateOrderStatus("ENTREGADO", locale),
+            })
+          : ""}
+        confirmLabel={translate(locale, "confirmAction")}
+        cancelLabel={translate(locale, "cancel")}
+        onClose={() => setPedidoPorConfirmar(null)}
+        onConfirm={confirmarEntrega}
+      />
     </section>
   );
 }

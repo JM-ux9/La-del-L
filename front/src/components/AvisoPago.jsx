@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import "./AvisoPago.css";
+import { translate } from "../i18n/messages.js";
 
-function AvisoPago() {
+function AvisoPago({ locale = "es" }) {
   const [resultado, setResultado] = useState(null);
 
   useEffect(() => {
@@ -26,12 +27,12 @@ function AvisoPago() {
 
   return (
     <div className="aviso-pago aviso-pago--exitoso" role="status" aria-live="polite">
-      <span>¡Pago realizado correctamente! Puedes consultar tu pedido aquí.</span>
+      <span>{locale === "en" ? "Payment successful! You can view your order here." : "¡Pago realizado correctamente! Puedes consultar tu pedido aquí."}</span>
       <button
         type="button"
         className="aviso-pago-cerrar"
         onClick={() => setResultado(null)}
-        aria-label="Cerrar aviso"
+        aria-label={translate(locale, "close")}
       >
         ×
       </button>

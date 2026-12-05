@@ -5,7 +5,7 @@ from brevo.transactional_emails import SendTransacEmailRequestSender, SendTransa
 
 load_dotenv()
 
-DIRECCION_NEGOCIO = "a23300739@ceti.mx"
+DIRECCION_NEGOCIO = "cafeteriaedificiol@gmail.com"
 NOMBRE_NEGOCIO = "Cafe del L"
 
 client = Brevo(

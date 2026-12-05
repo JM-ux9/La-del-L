@@ -3,6 +3,7 @@ import { fetchGraphQL } from "../services/api";
 import { useDivisa } from "../store/divisa";
 import BotonAgregar from "./BotonAgregar.jsx";
 import "./RecomendacionesClima.css";
+import { translate, translateProductName } from "../i18n/messages.js";
 
 const LATITUD = 20.7042;
 const LONGITUD = -103.3925;
@@ -15,6 +16,7 @@ const QUERY_PRODUCTOS = `
       nombre
       precio
       imagen
+      disponible
     }
   }
 `;
@@ -31,7 +33,7 @@ function elegirTemperatura(grados, codigo) {
   }
 }
 
-function RecomendacionesClima() {
+function RecomendacionesClima({ locale = "es" }) {
   const [grados, setGrados] = useState(null);
   const [mensaje, setMensaje] = useState("");
   const [productos, setProductos] = useState([]);
@@ -49,9 +51,9 @@ function RecomendacionesClima() {
       const temperatura = elegirTemperatura(actual.temperature_2m, actual.weather_code);
 
       if (temperatura === "CALIENTE") {
-        setMensaje("Está fresco, ¿qué tal algo calientito?");
+        setMensaje(translate(locale, "coolRecommendation"));
       } else if (temperatura === "FRIO") {
-        setMensaje("Hace calor, refréscate con algo frío");
+        setMensaje(translate(locale, "hotRecommendation"));
       } else {
         return;
       }
@@ -79,10 +81,10 @@ function RecomendacionesClima() {
       <div className="recomendaciones-lista">
         {productos.map((producto) => (
           <div key={producto.id} className="recomendacion">
-            <img src={producto.imagen} alt={producto.nombre} />
-            <h3>{producto.nombre}</h3>
+            <img src={producto.imagen} alt={translateProductName(producto.nombre, locale)} />
+            <h3>{translateProductName(producto.nombre, locale)}</h3>
             <p>{convertir(producto.precio).toFixed(2)} {moneda}</p>
-            <BotonAgregar producto={producto} />
+            <BotonAgregar producto={producto} locale={locale} />
           </div>
         ))}
       </div>

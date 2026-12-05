@@ -6,6 +6,13 @@ import sitemap from '@astrojs/sitemap';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://la-del-l.netlify.app',
+  i18n: {
+    defaultLocale: 'es',
+    locales: ['es', 'en'],
+    routing: {
+      prefixDefaultLocale: false,
+    },
+  },
   integrations: [
     react(),
     sitemap({
@@ -13,8 +20,11 @@ export default defineConfig({
         const pathname = new URL(page).pathname;
         return (
           pathname === '/' ||
+          pathname === '/en/' ||
           pathname === '/ubicacion/' ||
-          /^\/(categorias|products)\/\d+\/?$/.test(pathname)
+          pathname === '/en/ubicacion/' ||
+          /^\/(categorias|products)\/\d+\/?$/.test(pathname) ||
+          /^\/en\/(categories|products)\/\d+\/?$/.test(pathname)
         );
       },
     }),

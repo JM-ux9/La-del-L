@@ -1,6 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { fetchGraphQL } from "../services/api";
 import { subirImagen } from "../services/imagenes";
+import {
+  formatMessage,
+  localizedPath,
+  translate,
+  translateCategoryName,
+  translateError,
+  translateProductName,
+} from "../i18n/messages.js";
 
 const QUERY_DATOS = `
   query {
@@ -10,6 +18,7 @@ const QUERY_DATOS = `
       precio
       imagen
       disponible
+      temperatura
       categoria {
         id
         nombre
@@ -50,6 +59,7 @@ const FORM_VACIO = {
   imagen: "",
   categoria: "",
   disponible: true,
+  temperatura: "",
 };
 
 function leerUsuario() {
@@ -60,7 +70,7 @@ function leerUsuario() {
   }
 }
 
-function PaginaAdminProductos() {
+function PaginaAdminProductos({ locale = "es" }) {
   const [productos, setProductos] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [form, setForm] = useState(FORM_VACIO);
@@ -69,6 +79,7 @@ function PaginaAdminProductos() {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
   const [subiendo, setSubiendo] = useState(false);
+  const formularioRef = useRef(null);
 
   async function cargarDatos() {
     setCargando(true);
@@ -78,7 +89,7 @@ function PaginaAdminProductos() {
       setProductos(data.productos);
       setCategorias(data.categorias);
     } catch (err) {
-      setError(err.message);
+      setError(translateError(err.message, locale));
     } finally {
       setCargando(false);
     }
@@ -87,7 +98,7 @@ function PaginaAdminProductos() {
   useEffect(() => {
     const usuario = leerUsuario();
     if (!usuario || usuario.rol !== "ADMIN") {
-      window.location.href = "/";
+      window.location.href = localizedPath("/", locale);
     } else {
       cargarDatos();
     }
@@ -95,6 +106,19 @@ function PaginaAdminProductos() {
 
   function cambiarCampo(campo, valor) {
     setForm({ ...form, [campo]: valor });
+  }
+
+  function desplazarAlFormulario() {
+    const formulario = formularioRef.current;
+    if (!formulario) return;
+
+    const barraSuperior = document.querySelector(".topbar");
+    const limiteSuperior = barraSuperior
+      ? barraSuperior.getBoundingClientRect().bottom
+      : 0;
+    const posicion = window.scrollY + formulario.getBoundingClientRect().top - limiteSuperior - 16;
+
+    window.scrollTo({ top: Math.max(0, posicion), behavior: "smooth" });
   }
 
   async function seleccionarArchivo(e) {
@@ -108,7 +132,7 @@ function PaginaAdminProductos() {
       const url = await subirImagen(archivo);
       cambiarCampo("imagen", url);
     } catch (err) {
-      setError(err.message);
+      setError(translateError(err.message, locale));
     } finally {
       setSubiendo(false);
       e.target.value = "";
@@ -123,7 +147,9 @@ function PaginaAdminProductos() {
       imagen: producto.imagen || "",
       categoria: String(producto.categoria.id),
       disponible: producto.disponible,
+      temperatura: producto.temperatura || "",
     });
+    window.requestAnimationFrame(desplazarAlFormulario);
   }
 
   function cancelar() {
@@ -133,7 +159,7 @@ function PaginaAdminProductos() {
 
   async function guardar() {
     if (form.nombre.trim() === "" || form.precio === "" || form.categoria === "") {
-      setError("Nombre, precio y categoría son obligatorios");
+      setError(translate(locale, "productNamePriceCategoryRequired"));
       return;
     }
 
@@ -143,6 +169,7 @@ function PaginaAdminProductos() {
       imagen: form.imagen.trim() === "" ? null : form.imagen.trim(),
       categoria: Number(form.categoria),
       disponible: form.disponible,
+      temperatura: form.temperatura || null,
     };
 
     setGuardando(true);
@@ -156,14 +183,16 @@ function PaginaAdminProductos() {
       cancelar();
       await cargarDatos();
     } catch (err) {
-      setError(err.message);
+      setError(translateError(err.message, locale));
     } finally {
       setGuardando(false);
     }
   }
 
   async function eliminar(producto) {
-    if (!window.confirm(`¿Eliminar "${producto.nombre}"?`)) {
+    if (!window.confirm(formatMessage(locale, "deleteProductConfirm", {
+      name: translateProductName(producto.nombre, locale),
+    }))) {
       return;
     }
     setError(null);
@@ -171,42 +200,53 @@ function PaginaAdminProductos() {
       await fetchGraphQL(MUTATION_ELIMINAR, { id: producto.id });
       await cargarDatos();
     } catch (err) {
-      setError(err.message);
+      setError(translateError(err.message, locale));
     }
   }
 
   let contenido;
   if (cargando) {
-    contenido = <p>Cargando productos...</p>;
+    contenido = <p>{translate(locale, "loadingProducts")}</p>;
   } else if (productos.length === 0) {
-    contenido = <p>No hay productos.</p>;
+    contenido = <p>{translate(locale, "noProducts")}</p>;
   } else {
     contenido = (
       <div className="admin-tabla-contenedor">
         <table className="admin-tabla">
           <thead>
             <tr>
-              <th scope="col">Imagen</th>
-              <th scope="col">Nombre</th>
-              <th scope="col">Categoría</th>
-              <th scope="col">Precio</th>
-              <th scope="col">Disponible</th>
-              <th scope="col">Acciones</th>
+              <th scope="col">{translate(locale, "image")}</th>
+              <th scope="col">{translate(locale, "name")}</th>
+              <th scope="col">{translate(locale, "category")}</th>
+              <th scope="col">{translate(locale, "weatherTemperature")}</th>
+              <th scope="col">{translate(locale, "price")}</th>
+              <th scope="col">{translate(locale, "available")}</th>
+              <th scope="col">{translate(locale, "actions")}</th>
             </tr>
           </thead>
           <tbody>
             {productos.map((producto) => (
               <tr key={producto.id}>
-                <td data-label="Imagen"><img src={producto.imagen} alt={producto.nombre} /></td>
-                <td data-label="Nombre">{producto.nombre}</td>
-                <td data-label="Categoría">{producto.categoria?.nombre}</td>
-                <td data-label="Precio">${Number(producto.precio).toFixed(2)}</td>
-                <td data-label="Disponible">{producto.disponible ? "Sí" : "No"}</td>
-                <td data-label="Acciones">
+                <td data-label={translate(locale, "image")}><img src={producto.imagen} alt={translateProductName(producto.nombre, locale)} /></td>
+                <td data-label={translate(locale, "name")}>{translateProductName(producto.nombre, locale)}</td>
+                <td data-label={translate(locale, "category")}>{translateCategoryName(producto.categoria?.nombre || "", locale)}</td>
+                <td data-label={translate(locale, "weatherTemperature")}>
+                  {translate(
+                    locale,
+                    producto.temperatura === "CALIENTE"
+                      ? "warmProductWeather"
+                      : producto.temperatura === "FRIO"
+                        ? "coldProductWeather"
+                        : "noWeatherRecommendation"
+                  )}
+                </td>
+                <td data-label={translate(locale, "price")}>${Number(producto.precio).toFixed(2)}</td>
+                <td data-label={translate(locale, "available")}>{translate(locale, producto.disponible ? "yes" : "no")}</td>
+                <td data-label={translate(locale, "actions")}>
                   <div className="admin-acciones">
-                    <button onClick={() => editar(producto)}>Editar</button>
+                    <button onClick={() => editar(producto)}>{translate(locale, "edit")}</button>
                     <button className="admin-peligro" onClick={() => eliminar(producto)}>
-                      Eliminar
+                      {translate(locale, "delete")}
                     </button>
                   </div>
                 </td>
@@ -220,15 +260,19 @@ function PaginaAdminProductos() {
 
   return (
     <section className="admin-pagina">
-      <h2>{editandoId === null ? "Nuevo producto" : `Editando producto #${editandoId}`}</h2>
+      <h2>
+        {editandoId === null
+          ? translate(locale, "newProduct")
+          : `${translate(locale, "editingProduct")} #${editandoId}`}
+      </h2>
 
-      <div className="admin-form admin-form-estilizado admin-form-producto">
+      <div ref={formularioRef} className="admin-form admin-form-estilizado admin-form-producto">
         <label>
-          Nombre
+          {translate(locale, "name")}
           <input value={form.nombre} onChange={(e) => cambiarCampo("nombre", e.target.value)} />
         </label>
         <label>
-          Precio
+          {translate(locale, "price")}
           <input
             type="number"
             min="0"
@@ -238,20 +282,33 @@ function PaginaAdminProductos() {
           />
         </label>
         <label>
-          Categoría
+          {translate(locale, "category")}
           <select value={form.categoria} onChange={(e) => cambiarCampo("categoria", e.target.value)}>
-            <option value="">Selecciona...</option>
+            <option value="">{translate(locale, "selectOne")}</option>
             {categorias.map((categoria) => (
-              <option key={categoria.id} value={categoria.id}>{categoria.nombre}</option>
+              <option key={categoria.id} value={categoria.id}>
+                {translateCategoryName(categoria.nombre, locale)}
+              </option>
             ))}
           </select>
         </label>
+        <label>
+          {translate(locale, "weatherTemperature")}
+          <select
+            value={form.temperatura}
+            onChange={(e) => cambiarCampo("temperatura", e.target.value)}
+          >
+            <option value="">{translate(locale, "noWeatherRecommendation")}</option>
+            <option value="CALIENTE">{translate(locale, "warmProductWeather")}</option>
+            <option value="FRIO">{translate(locale, "coldProductWeather")}</option>
+          </select>
+        </label>
                 <label>
-          URL de imagen
+          {translate(locale, "imageUrl")}
           <div className="admin-imagen">
             <input value={form.imagen} onChange={(e) => cambiarCampo("imagen", e.target.value)} />
             <label className="admin-subir">
-              {subiendo ? "Subiendo..." : "Subir"}
+              {subiendo ? translate(locale, "uploading") : translate(locale, "upload")}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -261,10 +318,10 @@ function PaginaAdminProductos() {
               />
             </label>
           </div>
-          {form.imagen && <img src={form.imagen} alt="Vista previa" className="admin-preview" />}
+          {form.imagen && <img src={form.imagen} alt={translate(locale, "imagePreview")} className="admin-preview" />}
         </label>
         <label className="admin-disponible">
-          Disponible
+          {translate(locale, "available")}
           <input
             type="checkbox"
             checked={form.disponible}
@@ -272,16 +329,24 @@ function PaginaAdminProductos() {
           />
         </label>
         <div className="admin-acciones">
-          <button onClick={guardar} disabled={guardando || subiendo}>
-            {guardando ? "Guardando..." : editandoId === null ? "Crear" : "Guardar cambios"}
+          <button
+            className={editandoId === null ? "admin-crear" : undefined}
+            onClick={guardar}
+            disabled={guardando || subiendo}
+          >
+            {guardando
+              ? translate(locale, "saving")
+              : editandoId === null
+                ? translate(locale, "create")
+                : translate(locale, "saveChanges")}
           </button>
-          {editandoId !== null && <button onClick={cancelar}>Cancelar</button>}
+          {editandoId !== null && <button onClick={cancelar}>{translate(locale, "cancel")}</button>}
         </div>
       </div>
 
-      {error && <p className="admin-error">Error: {error}</p>}
+      {error && <p className="admin-error">{translate(locale, "errorPrefix")} {error}</p>}
 
-      <h2>Productos</h2>
+      <h2>{translate(locale, "adminProducts")}</h2>
       {contenido}
     </section>
   );

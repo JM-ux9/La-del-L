@@ -1,0 +1,8 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PaginaCarrito from "../../components/PaginaCarrito.jsx";
+---
+
+<BaseLayout titulo="Cart | Café del L" idiomaAlterno>
+  <PaginaCarrito client:only="react" locale="en" />
+</BaseLayout>

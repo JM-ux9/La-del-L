@@ -5,29 +5,47 @@ import BotonDashboard from "./BotonDashboard.jsx";
 import BotonPerfil from "./BotonPerfil.jsx";
 import "./TopBar.css";
 import { Image } from "astro:assets";
+import { localizedPath, translate } from "../i18n/messages.js";
+
+const locale = Astro.currentLocale ?? "es";
+const path = Astro.url.pathname;
+const pathSinIdioma = path.replace(/^\/en(?=\/|$)/, "") || "/";
+const languagePath = (targetLocale) => {
+  const isStorefrontPath =
+    pathSinIdioma === "/" ||
+    /^\/(categorias|categories|products)\/\d+\/?$/.test(pathSinIdioma) ||
+    /^\/(carrito|checkout|mis-pedidos|ubicacion|login|pago-error|perfil|profile|dashboard)\/?$/.test(pathSinIdioma) ||
+    /^\/admin\/(productos|usuarios|pedidos|pedidos-en-proceso|pedidos-listos)\/?$/.test(pathSinIdioma);
+  return localizedPath(isStorefrontPath ? path : "/", targetLocale);
+};
 ---
 
 <header class="topbar">
   <div class="topbar-row topbar-row-top">
     <h1>
-      <a class="topbar-titulo" href="/">Café del </a><span class="aurora-text2">L</span>
+      <a class="topbar-titulo" href={localizedPath("/", locale)}>Café del </a><span class="aurora-text2">L</span>
     </h1>
     <div class="topbar-acciones">
-      <BotonPerfil client:idle />
-      <BotonDashboard client:idle />
-      <BotonCerrarSesion client:idle />
-      <a href="/">
-        <Image src="/images/logo.jpeg" width={40} height={40} alt="Logo" class="topbar-logo" loading="eager" />
+      <nav class="language-switch" aria-label={translate(locale, "language")}>
+        <a href={languagePath("es")} aria-current={locale === "es" ? "page" : undefined}>ES</a>
+        <span aria-hidden="true">/</span>
+        <a href={languagePath("en")} aria-current={locale === "en" ? "page" : undefined}>EN</a>
+      </nav>
+      <BotonPerfil client:idle locale={locale} />
+      <BotonDashboard client:idle locale={locale} />
+      <BotonCerrarSesion client:idle locale={locale} />
+      <a href={localizedPath("/", locale)}>
+        <Image src="/images/pwa-192x192.png" width={40} height={40} alt={locale === "en" ? "Logo" : "Logotipo"} class="topbar-logo" loading="eager" />
       </a>
     </div>
   </div>
   <div class="topbar-row topbar-row-bottom">
     <div class="topbar-carrito">
-      <ContadorCarrito client:idle />
+      <ContadorCarrito client:idle locale={locale} />
     </div>
-    <a href="/mis-pedidos" class="topbar-pedidos">Mis pedidos</a>
+    <a href={localizedPath("/mis-pedidos", locale)} class="topbar-pedidos">{translate(locale, "myOrders")}</a>
     <div class="topbar-busqueda">
-      <input type="text" placeholder="Buscar productos..." id="busqueda" />
+      <input type="text" placeholder={translate(locale, "searchProducts")} id="busqueda" />
     </div>
   </div>
 </header>

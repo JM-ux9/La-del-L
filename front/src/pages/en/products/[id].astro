@@ -1,0 +1,108 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import AgregarDetalle from "../../../components/AgregarDetalle.jsx";
+import { fetchGraphQL } from "../../../services/api";
+import "../../../templates/DetalleProducto.css";
+import { Image } from "astro:assets";
+import {
+  localizedPath,
+  translate,
+  translateCategoryName,
+  translateProductName,
+} from "../../../i18n/messages.js";
+
+interface Producto {
+  id: number | string;
+  nombre: string;
+  precio: number | string;
+  imagen: string;
+  disponible: boolean;
+  categoria: {
+    id: number | string;
+    nombre: string;
+  };
+}
+
+export async function getStaticPaths() {
+  const data = (await fetchGraphQL(`
+    query {
+      productos(limite: 100) {
+        id
+        nombre
+        precio
+        imagen
+        disponible
+        categoria {
+          id
+          nombre
+        }
+      }
+    }
+  `)) as { productos: Producto[] };
+
+  return data.productos.map((producto) => ({
+    params: { id: String(producto.id) },
+    props: { producto },
+  }));
+}
+
+const { producto } = Astro.props as { producto: Producto };
+const locale = Astro.currentLocale ?? "en";
+const nombreProducto = translateProductName(producto.nombre, locale);
+const precio = Number(producto.precio);
+const precioFormateado = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "MXN",
+}).format(precio);
+const siteUrl = Astro.site ?? new URL("https://la-del-l.netlify.app");
+const productoUrl = new URL(`/en/products/${producto.id}/`, siteUrl).toString();
+const productJsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: nombreProducto,
+  ...(producto.imagen && { image: new URL(producto.imagen, siteUrl).toString() }),
+  category: translateCategoryName(producto.categoria.nombre, locale),
+  url: productoUrl,
+  ...(Number.isFinite(precio) &&
+    precio >= 0 && {
+      offers: {
+        "@type": "Offer",
+        url: productoUrl,
+        priceCurrency: "MXN",
+        price: precio,
+        availability: `https://schema.org/${producto.disponible ? "InStock" : "OutOfStock"}`,
+        itemCondition: "https://schema.org/NewCondition",
+        seller: {
+          "@type": "Organization",
+          name: "Café del L",
+        },
+      },
+    }),
+}).replace(/</g, "\\u003c");
+---
+
+<BaseLayout titulo={`${nombreProducto} | Café del L`} idiomaAlterno>
+  <script type="application/ld+json" set:html={productJsonLd} />
+  <section class="detalle-producto">
+    <div class="detalle-producto-inner">
+      <a class="detalle-producto-back" href={localizedPath(`/categorias/${producto.categoria.id}`, locale)}>← {translate(locale, "back")}</a>
+      <article class="detalle-producto-card">
+        <figure class="detalle-producto-media">
+          <Image src={producto.imagen} alt={nombreProducto} loading="eager" fetchpriority="high" width={500} height={500} style="width: 100%; aspect-ratio: 1 / 1; object-fit: cover;" />
+        </figure>
+        <div class="detalle-producto-info">
+          <p class="detalle-producto-kicker">{translateCategoryName(producto.categoria.nombre, locale)}</p>
+          <h2>{nombreProducto}</h2>
+          <p class="detalle-producto-precio">
+            {Number.isFinite(precio) ? precioFormateado : translate(locale, "priceUnavailable")}
+          </p>
+          {producto.disponible ? (
+            <AgregarDetalle client:idle producto={producto} locale={locale} />
+          ) : (
+            <p class="detalle-producto-agotado">{translate(locale, "unavailable")}</p>
+          )}
+        </div>
+      </article>
+    </div>
+  </section>
+</BaseLayout>

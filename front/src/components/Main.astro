@@ -1,6 +1,7 @@
 ---
 import ProductCard from "./ProductCard.astro";
 import "./Main.css";
+import { translate } from "../i18n/messages.js";
 
 interface Producto {
   id: number | string;
@@ -13,11 +14,11 @@ interface Producto {
   };
 }
 
-const { productos } = Astro.props as { productos: Producto[] };
+const { productos, locale = "es" } = Astro.props as { productos: Producto[]; locale?: string };
 ---
 
 <main class="catalogo">
-  {productos.map((producto) => <ProductCard producto={producto} />)}
+  {productos.map((producto) => <ProductCard producto={producto} locale={locale} />)}
 </main>
 
 <script>

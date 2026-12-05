@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { translate, translateError } from "../i18n/messages.js";
 import "./BotonAgregar.css";
 
 const API_URL = "http://localhost:8000/graphql";
 
-function BotonAgregarUsuario() {
+function BotonAgregarUsuario({ locale = "es" }) {
   const [mostrarModal, setMostrarModal] = useState(false);
   const [nombre, setNombre] = useState("");
   const [email, setEmail] = useState("");
@@ -26,13 +27,13 @@ function BotonAgregarUsuario() {
 
   async function guardar() {
     if (nombre.trim() === "") {
-      setError("El nombre es obligatorio");
+      setError(translate(locale, "userNameRequired"));
       return;
     } else if (email.trim() === "") {
-      setError("El correo es obligatorio");
+      setError(translate(locale, "emailRequired"));
       return;
     } else if (password.length < 8) {
-      setError("La contraseña debe tener al menos 8 caracteres");
+      setError(translate(locale, "passwordMustBe8Chars"));
       return;
     }
 
@@ -61,13 +62,13 @@ function BotonAgregarUsuario() {
       const resultado = await respuesta.json();
 
       if (resultado.errors) {
-        setError(resultado.errors[0].message);
+        setError(translateError(resultado.errors[0].message, locale));
       } else {
         cerrar();
         window.location.reload();
       }
     } catch (e) {
-      setError("No se pudo conectar con el servidor");
+      setError(translate(locale, "noConnectionToServer"));
     }
 
     setCargando(false);
@@ -76,7 +77,7 @@ function BotonAgregarUsuario() {
   return (
     <>
       <button className="agregar-carrito" onClick={abrir}>
-        Agregar usuario
+        {translate(locale, "addUser")}
       </button>
       {mostrarModal && createPortal(
         <div className="modal-fondo" onClick={cerrar}>
@@ -87,39 +88,39 @@ function BotonAgregarUsuario() {
             aria-labelledby="modal-usuario-titulo"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="modal-titulo" id="modal-usuario-titulo">Nuevo usuario</h2>
+            <h2 className="modal-titulo" id="modal-usuario-titulo">{translate(locale, "newUser")}</h2>
             <label className="modal-campo">
-              <span>Nombre</span>
+              <span>{translate(locale, "name")}</span>
               <input
                 type="text"
-                placeholder="Tu nombre"
+                placeholder={translate(locale, "fullNamePlaceholder")}
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
               />
             </label>
             <label className="modal-campo">
-              <span>Correo electrónico</span>
+              <span>{translate(locale, "email")}</span>
               <input
                 type="email"
-                placeholder="tu@correo.com"
+                placeholder={translate(locale, "emailPlaceholder")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </label>
             <label className="modal-campo">
-              <span>Contraseña</span>
+              <span>{translate(locale, "password")}</span>
               <input
                 type="password"
-                placeholder="Mínimo 8 caracteres"
+                placeholder={translate(locale, "passwordMin")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
             </label>
             {error && <p className="modal-error" role="alert">{error}</p>}
             <div className="modal-acciones">
-              <button onClick={cerrar}>Cancelar</button>
+              <button onClick={cerrar}>{translate(locale, "cancel")}</button>
               <button className="modal-principal" onClick={guardar} disabled={cargando}>
-                {cargando ? "Guardando..." : "Guardar"}
+                {cargando ? translate(locale, "saving") : translate(locale, "save")}
               </button>
             </div>
           </div>

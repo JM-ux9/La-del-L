@@ -1,8 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PaginaCheckout from "../components/PaginaCheckout.jsx";
+const locale = Astro.currentLocale ?? "es";
 ---
 
-<BaseLayout titulo="Checkout | Café del L">
-  <PaginaCheckout client:only="react" />
+<BaseLayout titulo="Checkout | Café del L" idiomaAlterno>
+  <PaginaCheckout client:only="react" locale={locale} />
 </BaseLayout>

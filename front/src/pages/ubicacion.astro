@@ -2,12 +2,15 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import MapaCafe from "../components/MapaCafe.jsx";
 import "../components/Ubicacion.css";
+import { translate } from "../i18n/messages.js";
+
+const locale = Astro.currentLocale ?? "es";
 ---
 
-<BaseLayout titulo="¿Dónde nos encontramos? — Café del L">
+<BaseLayout titulo={`${translate(locale, "whereToFindUs")} — Café del L`} idiomaAlterno>
   <section class="ubicacion">
-    <h1>¿Dónde nos encontramos?</h1>
+    <h1>{translate(locale, "whereToFindUs")}</h1>
     <p>Café del L</p>
-    <MapaCafe client:only />
+    <MapaCafe client:only locale={locale} />
   </section>
 </BaseLayout>

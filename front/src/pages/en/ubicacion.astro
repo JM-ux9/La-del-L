@@ -1,0 +1,13 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import MapaCafe from "../../components/MapaCafe.jsx";
+import "../../components/Ubicacion.css";
+---
+
+<BaseLayout titulo="Where to find us? — Café del L" idiomaAlterno>
+  <section class="ubicacion">
+    <h1>Where to find us?</h1>
+    <p>Café del L</p>
+    <MapaCafe client:only locale="en" />
+  </section>
+</BaseLayout>

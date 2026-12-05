@@ -3,6 +3,7 @@ import L from "leaflet";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import "./MapaCafe.css";
+import { translate, translateError } from "../i18n/messages.js";
 
 const cafeIcon = L.icon({
   iconUrl: "/images/marker-icon.png",
@@ -13,7 +14,7 @@ const cafeIcon = L.icon({
   shadowSize: [41, 41]
 });
 
-export default function MapaCafe() {
+export default function MapaCafe({ locale = "es" }) {
   const [coords, setCoords] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -32,24 +33,24 @@ export default function MapaCafe() {
             lon: parseFloat(data[0].lon),
           });
         } else {
-          setError("No se encontraron coordenadas para esta dirección");
+          setError(translate(locale, "mapCoordinatesError"));
         }
       } catch (err) {
-        setError(err.message);
+        setError(translateError(err.message, locale));
       } finally {
         setLoading(false);
       }
     };
 
     fetchCoords();
-  }, []);
+  }, [locale]);
 
   if (loading) {
-    return <div className="mapa-cafe">Cargando mapa...</div>;
+    return <div className="mapa-cafe">{translate(locale, "mapLoading")}</div>;
   }
 
   if (error || !coords) {
-    return <div className="mapa-cafe">{error || "No se pudo cargar el mapa"}</div>;
+    return <div className="mapa-cafe">{error || translate(locale, "mapUnavailable")}</div>;
   }
 
   return (
@@ -63,7 +64,7 @@ export default function MapaCafe() {
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <Marker position={[coords.lat, coords.lon]} icon={cafeIcon}>
-        <Popup>Cafe del L</Popup>
+        <Popup>Café del L</Popup>
       </Marker>
     </MapContainer>
   );

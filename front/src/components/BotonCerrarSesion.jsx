@@ -1,6 +1,7 @@
 import { fetchGraphQL } from "../services/api";
 import { cerrarSesion } from "../services/auth";
 import { useCarrito } from "../store/carrito";
+import { translate } from "../i18n/messages.js";
 
 const MUTATION_LOGOUT = `
   mutation($refreshToken: String!) {
@@ -18,7 +19,7 @@ const ICONO_SALIR = (
   </svg>
 );
 
-function BotonCerrarSesion() {
+function BotonCerrarSesion({ locale = "es" }) {
   const olvidarCarrito = useCarrito((estado) => estado.olvidarCarrito);
 
   async function salir() {
@@ -34,15 +35,15 @@ function BotonCerrarSesion() {
 
     olvidarCarrito();
     cerrarSesion();
-    window.location.href = "/login";
+    window.location.href = locale === "en" ? "/en/login" : "/login";
   }
 
   return (
     <button
       className="topbar-logout"
       onClick={salir}
-      title="Cerrar sesion"
-      aria-label="Cerrar sesion"
+      title={translate(locale, "logOut")}
+      aria-label={translate(locale, "logOut")}
     >
       {ICONO_SALIR}
     </button>
