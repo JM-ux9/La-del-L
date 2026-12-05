@@ -15,6 +15,7 @@ class Producto:
     disponible: Optional[bool] = None
     temperatura: Optional[str] = None
     activo: bool
+    clave_producto_sat: str
 
     @strawberry.field
     async def categoria(
@@ -35,6 +36,7 @@ class ProductoInput:
     categoria: int
     disponible: Optional[bool] = None
     temperatura: Optional[str] = None
+    clave_producto_sat: str
 
 @strawberry.type
 class ProductoQueries:

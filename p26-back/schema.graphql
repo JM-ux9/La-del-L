@@ -74,6 +74,7 @@ type Producto {
   disponible: Boolean
   temperatura: String
   activo: Boolean!
+  claveProductoSat: String!
   categoria: Categoria!
 }
 
@@ -84,6 +85,7 @@ input ProductoInput {
   categoria: Int!
   disponible: Boolean = null
   temperatura: String = null
+  claveProductoSat: String!
 }
 
 type ProductoVendido {
