@@ -36,7 +36,7 @@ class ProductoInput:
     categoria: int
     disponible: Optional[bool] = None
     temperatura: Optional[str] = None
-    clave_producto_sat: str
+    clave_producto_sat: Optional[str] = None
 
 @strawberry.type
 class ProductoQueries:
@@ -79,6 +79,8 @@ class ProductoMutations:
     async def crear_producto(self, info: strawberry.Info, datos: ProductoInput) -> Producto:
         requerir_admin(info)
         pool = info.context["pool"]
+        if not datos.clave_producto_sat:
+            raise Exception("La clave de producto SAT es obligatoria al crear un producto.")
 
         async with pool.acquire() as conn:
             if datos.disponible is None:
@@ -101,7 +103,7 @@ class ProductoMutations:
             disponible = True if datos.disponible is None else datos.disponible
 
             row = await conn.fetchrow(
-                "UPDATE producto SET nombre = $1, precio = $2, imagen = $3, categoria_id = $4, disponible = $5, temperatura = $6, clave_producto_sat = $7 WHERE id = $8 RETURNING *",
+                "UPDATE producto SET nombre = $1, precio = $2, imagen = $3, categoria_id = $4, disponible = $5, temperatura = $6 WHERE id = $7 RETURNING *",
                 datos.nombre.strip(), datos.precio, imagen, datos.categoria, disponible, datos.temperatura, id
             )
             return Producto(**dict(row)) if row else None

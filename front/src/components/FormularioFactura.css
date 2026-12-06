@@ -1,0 +1,45 @@
+.formulario-factura {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding: 1rem;
+  border: 1px solid #d8c8b7;
+  border-radius: 8px;
+  background: #fffdf8;
+  color: #29231f;
+}
+
+.formulario-factura label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.formulario-factura input,
+.formulario-factura select {
+  min-width: 0;
+  min-height: 42px;
+  padding: 0.5rem;
+  border: 1px solid #d8c8b7;
+  border-radius: 6px;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+
+.formulario-factura button {
+  align-self: end;
+}
+
+.formulario-factura .factura-demostrativa {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.factura-error {
+  color: #8a1c1c;
+  font-weight: 600;
+}

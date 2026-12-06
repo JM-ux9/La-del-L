@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { fetchGraphQL } from "../services/api";
 import { createPortal } from "react-dom";
 import { suscribirPedidosEnVivo } from "../services/suscripciones";
+import { generarYDescargarFactura } from "../services/facturas.js";
 import "./BotonAgregar.css";
 import AdminConfirmacion from "./AdminConfirmacion.jsx";
 import {
@@ -61,6 +62,14 @@ const MUTATION_CANCELADO = `
   }
 `;
 
+const MUTATION_FACTURAS_ULTIMO_MES = `
+  mutation {
+    generarFacturasUltimoMes(soloUsuarioActual: false) {
+      id
+    }
+  }
+`;
+
 function leerUsuario() {
   try {
     return JSON.parse(localStorage.getItem("usuario") || "null");
@@ -76,6 +85,9 @@ function PaginaAdminPedidos({ locale = "es" }) {
   const [error, setError] = useState(null);
   const [minutos, setMinutos] = useState({});
   const [confirmacion, setConfirmacion] = useState(null);
+  const [generandoFacturaId, setGenerandoFacturaId] = useState(null);
+  const [generandoLote, setGenerandoLote] = useState(false);
+  const [facturasMensaje, setFacturasMensaje] = useState(null);
 
   async function cargarDatos() {
     setCargando(true);
@@ -156,6 +168,34 @@ function PaginaAdminPedidos({ locale = "es" }) {
       await recargarDatos();
     } catch (err) {
       setError(translateError(err.message, locale));
+    }
+  }
+
+  async function generarFactura(pedidoId) {
+    setGenerandoFacturaId(pedidoId);
+    setError(null);
+    try {
+      await generarYDescargarFactura(pedidoId);
+    } catch (err) {
+      setError(translateError(err.message, locale));
+    } finally {
+      setGenerandoFacturaId(null);
+    }
+  }
+
+  async function generarFacturasDelMes() {
+    setGenerandoLote(true);
+    setError(null);
+    setFacturasMensaje(null);
+    try {
+      const data = await fetchGraphQL(MUTATION_FACTURAS_ULTIMO_MES);
+      setFacturasMensaje(formatMessage(locale, "invoicesGenerated", {
+        count: data.generarFacturasUltimoMes.length,
+      }));
+    } catch (err) {
+      setError(translateError(err.message, locale));
+    } finally {
+      setGenerandoLote(false);
     }
   }
 
@@ -254,6 +294,15 @@ function PaginaAdminPedidos({ locale = "es" }) {
                 <td data-label={translate(locale, "actions")}>
                   <div className="admin-acciones">
                     <button onClick={() => verDetalle(pedido)}>{translate(locale, "view")}</button>
+                    <button
+                      type="button"
+                      disabled={generandoFacturaId === pedido.id}
+                      onClick={() => generarFactura(pedido.id)}
+                    >
+                      {generandoFacturaId === pedido.id
+                        ? translate(locale, "generatingInvoice")
+                        : translate(locale, "generatePublicInvoice")}
+                    </button>
                     {botonesStatus(pedido)}
                   </div>
                 </td>
@@ -269,7 +318,15 @@ function PaginaAdminPedidos({ locale = "es" }) {
     <section className="admin-pagina">
       {error && <p className="admin-error">{translate(locale, "errorPrefix")} {error}</p>}
 
-      <h2>{translate(locale, "paidOrders")}</h2>
+      <div className="admin-titulo-facturas">
+        <h2>{translate(locale, "paidOrders")}</h2>
+        <button type="button" onClick={generarFacturasDelMes} disabled={generandoLote}>
+          {generandoLote
+            ? translate(locale, "generatingInvoices")
+            : translate(locale, "generateInvoicesLastMonth")}
+        </button>
+      </div>
+      {facturasMensaje && <p role="status">{facturasMensaje}</p>}
       {contenido}
 
       {pedidoAbierto && createPortal(

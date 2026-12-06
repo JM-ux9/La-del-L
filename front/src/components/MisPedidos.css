@@ -64,6 +64,15 @@
   font-weight: 700;
 }
 
+.pedido-factura {
+  margin-top: 1rem;
+}
+
+.pedido-factura > button {
+  min-height: 42px;
+  padding: 0.5rem 1rem;
+}
+
 @media (max-width: 640px) {
   .mis-pedidos {
     padding: 1rem;

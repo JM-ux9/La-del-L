@@ -78,35 +78,10 @@ async def _procesar_factura_individual(
     conn,
     pedido_id: int,
     usuario_id: int,
-    receptor: Optional[ReceptorInput] = None
+    receptor: Optional[ReceptorInput] = None,
+    permitir_admin: bool = False,
 ) -> FacturaOutput:
-    # 1. Idempotencia: si ya existe factura para este pedido, devolverla con su PDF
-    factura_existente = await conn.fetchrow(
-        "SELECT * FROM facturas WHERE pedido_id = $1 AND usuario_id = $2",
-        pedido_id,
-        usuario_id
-    )
-    if factura_existente:
-        datos_json = (
-            factura_existente["factura_json"]
-            if isinstance(factura_existente["factura_json"], dict)
-            else json.loads(factura_existente["factura_json"])
-        )
-        return FacturaOutput(
-            id=str(factura_existente["id"]),
-            pedido_id=factura_existente["pedido_id"],
-            serie=factura_existente["serie"],
-            folio=factura_existente["folio"],
-            fecha=factura_existente["fecha"].isoformat(),
-            forma_pago=factura_existente["forma_pago"],
-            rfc_receptor=factura_existente["rfc_receptor"],
-            nombre_receptor=factura_existente["nombre_receptor"],
-            total=float(factura_existente["total"]),
-            xml_cfdi=str(factura_existente["xml_cfdi"]),
-            pdf_base64=_generar_pdf_base64(datos_json),
-        )
-
-    # 2. Consultar pedido y productos
+    # Consultar primero el pedido para asociar la factura a su dueño.
     rows = await conn.fetch(
         """
         SELECT
@@ -128,10 +103,47 @@ async def _procesar_factura_individual(
         pedido_id,
     )
 
-    if not rows or rows[0]["usuario_id"] != usuario_id:
+    if not rows or (rows[0]["usuario_id"] != usuario_id and not permitir_admin):
         raise Exception("Pedido no encontrado.")
-    if rows[0]["status"] != "PAGADO":
+    if rows[0]["status"] in ("CANCELADO", "RECHAZADO", "PENDIENTE"):
         raise Exception("Solo se pueden facturar pedidos pagados.")
+
+    usuario_id = rows[0]["usuario_id"]
+    factura_existente = await conn.fetchrow(
+        "SELECT * FROM facturas WHERE pedido_id = $1 AND usuario_id = $2",
+        pedido_id,
+        usuario_id,
+    )
+    if not factura_existente:
+        factura_existente = await conn.fetchrow(
+            "SELECT * FROM facturas WHERE pedido_id = $1 ORDER BY fecha DESC LIMIT 1",
+            pedido_id,
+        )
+        if factura_existente and factura_existente["usuario_id"] != usuario_id:
+            await conn.execute(
+                "UPDATE facturas SET usuario_id = $1 WHERE id = $2",
+                usuario_id,
+                factura_existente["id"],
+            )
+    if factura_existente:
+        datos_json = (
+            factura_existente["factura_json"]
+            if isinstance(factura_existente["factura_json"], dict)
+            else json.loads(factura_existente["factura_json"])
+        )
+        return FacturaOutput(
+            id=str(factura_existente["id"]),
+            pedido_id=factura_existente["pedido_id"],
+            serie=factura_existente["serie"],
+            folio=factura_existente["folio"],
+            fecha=factura_existente["fecha"].isoformat(),
+            forma_pago=factura_existente["forma_pago"],
+            rfc_receptor=factura_existente["rfc_receptor"],
+            nombre_receptor=factura_existente["nombre_receptor"],
+            total=float(factura_existente["total"]),
+            xml_cfdi=str(factura_existente["xml_cfdi"]),
+            pdf_base64=_generar_pdf_base64(datos_json),
+        )
 
     # 3. Normalizar formaPago desde ped.tipo_pago
     tipo_pago_raw = (rows[0]["tipo_pago"] or "").strip()
@@ -142,7 +154,8 @@ async def _procesar_factura_individual(
     if receptor is None:
         datos_receptor = {
             "rfc": "XAXX010101000",
-            "nombre": "PUBLICO EN GENERAL",
+
+            "nombre": "PUBLICO GENERAL",
             "domicilioFiscalCP": cp_emisor,
             "regimenFiscal": "616",
             "usoCFDI": "S01",
@@ -314,6 +327,7 @@ class FacturaMutation:
                 pedido_id=pedido_id,
                 usuario_id=usuario_actual["usuario_id"],
                 receptor=receptor,
+                permitir_admin=usuario_actual.get("rol") == "ADMIN",
             )
 
     @strawberry.mutation

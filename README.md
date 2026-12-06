@@ -109,4 +109,8 @@ El backend estará disponible en `http://127.0.0.1:8000`.
 | `POST /v1/mercadopago/webhook` | Webhook de Mercado Pago |
 | `POST /v1/imagenes` | Subir imagen de producto a Supabase Storage |
 
+### Facturación demostrativa
+
+Las facturas generan archivos XML y PDF de demostración, sin timbrado del SAT y sin validez fiscal. La forma de pago se toma del pedido: `04` para tarjeta de crédito y `28` para tarjeta de débito. Las claves de producto/servicio disponibles en el CRUD son `50202300`, `50181900`, `50192700`, `50192100` y `50201700`.
+
 ---
