@@ -38,6 +38,11 @@ type FacturaOutput {
   pdfBase64: String
 }
 
+type FacturaResumen {
+  pedidoId: Int!
+  rfcReceptor: String!
+}
+
 input LoginInput {
   email: String!
   password: String!
@@ -101,7 +106,7 @@ input ProductoInput {
   categoria: Int!
   disponible: Boolean = null
   temperatura: String = null
-  claveProductoSat: String!
+  claveProductoSat: String = null
 }
 
 type ProductoVendido {
@@ -136,6 +141,7 @@ type Query {
   categoriasMasVendidas: [CategoriaVendida!]!
   listarUsuarios: [Usuario!]!
   userById(id: Int!): Usuario
+  misFacturas: [FacturaResumen!]!
   getFacturas: [FacturaOutput!]!
   getFacturaXml(pedidoId: Int!): String
   pdfFactura(pedidoId: Int!): String
