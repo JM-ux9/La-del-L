@@ -19,6 +19,20 @@ const QUERY_DATOS = `
       imagen
       disponible
       temperatura
+      claveProductoSat
+      categoria {
+        id
+        nombre
+      }
+    }
+    productosEliminados {
+      id
+      nombre
+      precio
+      imagen
+      disponible
+      temperatura
+      claveProductoSat
       categoria {
         id
         nombre
@@ -53,6 +67,20 @@ const MUTATION_ELIMINAR = `
   }
 `;
 
+const MUTATION_RESTAURAR = `
+  mutation ($id: Int!) {
+    restaurarProducto(id: $id)
+  }
+`;
+
+const CLAVES_PRODUCTO_SAT = [
+  ["50202300", "Non-alcoholic beverages / fresh waters"],
+  ["50181900", "Bread, cookies and sweet pastries"],
+  ["50192700", "Prepared meals"],
+  ["50192100", "Snacks"],
+  ["50201700", "Coffee and tea"],
+];
+
 const FORM_VACIO = {
   nombre: "",
   precio: "",
@@ -60,6 +88,7 @@ const FORM_VACIO = {
   categoria: "",
   disponible: true,
   temperatura: "",
+  claveProductoSat: "50192700",
 };
 
 function leerUsuario() {
@@ -72,6 +101,7 @@ function leerUsuario() {
 
 function PaginaAdminProductos({ locale = "es" }) {
   const [productos, setProductos] = useState([]);
+  const [productosEliminados, setProductosEliminados] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [form, setForm] = useState(FORM_VACIO);
   const [editandoId, setEditandoId] = useState(null);
@@ -79,6 +109,7 @@ function PaginaAdminProductos({ locale = "es" }) {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
   const [subiendo, setSubiendo] = useState(false);
+  const [mostrarEliminados, setMostrarEliminados] = useState(false);
   const formularioRef = useRef(null);
 
   async function cargarDatos() {
@@ -87,6 +118,7 @@ function PaginaAdminProductos({ locale = "es" }) {
     try {
       const data = await fetchGraphQL(QUERY_DATOS);
       setProductos(data.productos);
+      setProductosEliminados(data.productosEliminados);
       setCategorias(data.categorias);
     } catch (err) {
       setError(translateError(err.message, locale));
@@ -172,6 +204,10 @@ function PaginaAdminProductos({ locale = "es" }) {
       temperatura: form.temperatura || null,
     };
 
+    if (editandoId === null) {
+      datos.claveProductoSat = form.claveProductoSat;
+    }
+
     setGuardando(true);
     setError(null);
     try {
@@ -204,11 +240,22 @@ function PaginaAdminProductos({ locale = "es" }) {
     }
   }
 
+  async function restaurar(producto) {
+    setError(null);
+    try {
+      await fetchGraphQL(MUTATION_RESTAURAR, { id: producto.id });
+      await cargarDatos();
+    } catch (err) {
+      setError(translateError(err.message, locale));
+    }
+  }
+
+  const productosVisibles = mostrarEliminados ? productosEliminados : productos;
   let contenido;
   if (cargando) {
     contenido = <p>{translate(locale, "loadingProducts")}</p>;
-  } else if (productos.length === 0) {
-    contenido = <p>{translate(locale, "noProducts")}</p>;
+  } else if (productosVisibles.length === 0) {
+    contenido = <p>{translate(locale, mostrarEliminados ? "noDeletedProducts" : "noProducts")}</p>;
   } else {
     contenido = (
       <div className="admin-tabla-contenedor">
@@ -219,13 +266,14 @@ function PaginaAdminProductos({ locale = "es" }) {
               <th scope="col">{translate(locale, "name")}</th>
               <th scope="col">{translate(locale, "category")}</th>
               <th scope="col">{translate(locale, "weatherTemperature")}</th>
+              <th scope="col">{translate(locale, "satProductServiceKey")}</th>
               <th scope="col">{translate(locale, "price")}</th>
               <th scope="col">{translate(locale, "available")}</th>
               <th scope="col">{translate(locale, "actions")}</th>
             </tr>
           </thead>
           <tbody>
-            {productos.map((producto) => (
+            {productosVisibles.map((producto) => (
               <tr key={producto.id}>
                 <td data-label={translate(locale, "image")}><img src={producto.imagen} alt={translateProductName(producto.nombre, locale)} /></td>
                 <td data-label={translate(locale, "name")}>{translateProductName(producto.nombre, locale)}</td>
@@ -240,14 +288,21 @@ function PaginaAdminProductos({ locale = "es" }) {
                         : "noWeatherRecommendation"
                   )}
                 </td>
+                <td data-label={translate(locale, "satProductServiceKey")}>{producto.claveProductoSat}</td>
                 <td data-label={translate(locale, "price")}>${Number(producto.precio).toFixed(2)}</td>
                 <td data-label={translate(locale, "available")}>{translate(locale, producto.disponible ? "yes" : "no")}</td>
                 <td data-label={translate(locale, "actions")}>
                   <div className="admin-acciones">
-                    <button onClick={() => editar(producto)}>{translate(locale, "edit")}</button>
-                    <button className="admin-peligro" onClick={() => eliminar(producto)}>
-                      {translate(locale, "delete")}
-                    </button>
+                    {mostrarEliminados ? (
+                      <button onClick={() => restaurar(producto)}>{translate(locale, "restore")}</button>
+                    ) : (
+                      <>
+                        <button onClick={() => editar(producto)}>{translate(locale, "edit")}</button>
+                        <button className="admin-peligro" onClick={() => eliminar(producto)}>
+                          {translate(locale, "delete")}
+                        </button>
+                      </>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -292,6 +347,28 @@ function PaginaAdminProductos({ locale = "es" }) {
             ))}
           </select>
         </label>
+        {editandoId === null && (
+          <label>
+            {translate(locale, "satProductServiceKey")}
+            <select
+              value={form.claveProductoSat}
+              onChange={(e) => cambiarCampo("claveProductoSat", e.target.value)}
+              required
+            >
+              {CLAVES_PRODUCTO_SAT.map(([clave, descripcionEn]) => (
+                <option key={clave} value={clave}>
+                  {clave} — {locale === "en" ? descripcionEn : ({
+                    "50202300": "Bebidas no alcohólicas / aguas frescas",
+                    "50181900": "Pan, galletas y pastelitos dulces",
+                    "50192700": "Platos combinados / alimentos preparados",
+                    "50192100": "Aperitivos / botanas",
+                    "50201700": "Café y té",
+                  }[clave])}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           {translate(locale, "weatherTemperature")}
           <select
@@ -303,50 +380,74 @@ function PaginaAdminProductos({ locale = "es" }) {
             <option value="FRIO">{translate(locale, "coldProductWeather")}</option>
           </select>
         </label>
-                <label>
-          {translate(locale, "imageUrl")}
-          <div className="admin-imagen">
-            <input value={form.imagen} onChange={(e) => cambiarCampo("imagen", e.target.value)} />
-            <label className="admin-subir">
-              {subiendo ? translate(locale, "uploading") : translate(locale, "upload")}
+        <div className="admin-producto-final">
+          <div className="admin-producto-imagen">
+            <label htmlFor="producto-imagen-url">{translate(locale, "imageUrl")}</label>
+            <div className="admin-imagen">
               <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={seleccionarArchivo}
-                disabled={subiendo}
-                hidden
+                id="producto-imagen-url"
+                value={form.imagen}
+                onChange={(e) => cambiarCampo("imagen", e.target.value)}
+              />
+              <label className="admin-subir">
+                {subiendo ? translate(locale, "uploading") : translate(locale, "upload")}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={seleccionarArchivo}
+                  disabled={subiendo}
+                  hidden
+                />
+              </label>
+            </div>
+            {form.imagen && <img src={form.imagen} alt={translate(locale, "imagePreview")} className="admin-preview" />}
+          </div>
+          <div className="admin-producto-controles">
+            <label className="admin-disponible">
+              {translate(locale, "available")}
+              <input
+                type="checkbox"
+                checked={form.disponible}
+                onChange={(e) => cambiarCampo("disponible", e.target.checked)}
               />
             </label>
+            <div className="admin-acciones">
+              <button
+                className={editandoId === null ? "admin-crear" : undefined}
+                onClick={guardar}
+                disabled={guardando || subiendo}
+              >
+                {guardando
+                  ? translate(locale, "saving")
+                  : editandoId === null
+                    ? translate(locale, "create")
+                    : translate(locale, "saveChanges")}
+              </button>
+              {editandoId !== null && <button onClick={cancelar}>{translate(locale, "cancel")}</button>}
+            </div>
           </div>
-          {form.imagen && <img src={form.imagen} alt={translate(locale, "imagePreview")} className="admin-preview" />}
-        </label>
-        <label className="admin-disponible">
-          {translate(locale, "available")}
-          <input
-            type="checkbox"
-            checked={form.disponible}
-            onChange={(e) => cambiarCampo("disponible", e.target.checked)}
-          />
-        </label>
-        <div className="admin-acciones">
-          <button
-            className={editandoId === null ? "admin-crear" : undefined}
-            onClick={guardar}
-            disabled={guardando || subiendo}
-          >
-            {guardando
-              ? translate(locale, "saving")
-              : editandoId === null
-                ? translate(locale, "create")
-                : translate(locale, "saveChanges")}
-          </button>
-          {editandoId !== null && <button onClick={cancelar}>{translate(locale, "cancel")}</button>}
         </div>
       </div>
 
       {error && <p className="admin-error">{translate(locale, "errorPrefix")} {error}</p>}
 
       <h2>{translate(locale, "adminProducts")}</h2>
+      <div className="admin-acciones admin-productos-vistas">
+        <button
+          type="button"
+          aria-pressed={!mostrarEliminados}
+          onClick={() => setMostrarEliminados(false)}
+        >
+          {translate(locale, "activeProducts")}
+        </button>
+        <button
+          type="button"
+          aria-pressed={mostrarEliminados}
+          onClick={() => setMostrarEliminados(true)}
+        >
+          {translate(locale, "deletedProducts")}
+        </button>
+      </div>
       {contenido}
     </section>
   );

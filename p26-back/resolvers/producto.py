@@ -36,7 +36,7 @@ class ProductoInput:
     categoria: int
     disponible: Optional[bool] = None
     temperatura: Optional[str] = None
-    clave_producto_sat: str
+    clave_producto_sat: Optional[str] = None
 
 @strawberry.type
 class ProductoQueries:
@@ -79,13 +79,15 @@ class ProductoMutations:
     async def crear_producto(self, info: strawberry.Info, datos: ProductoInput) -> Producto:
         requerir_admin(info)
         pool = info.context["pool"]
+        if not datos.clave_producto_sat:
+            raise Exception("La clave de producto SAT es obligatoria al crear un producto.")
 
         async with pool.acquire() as conn:
             if datos.disponible is None:
                 datos.disponible = True
             if datos.imagen is None:
                 datos.imagen = f"https://placehold.co/600x400/blue/white?text={datos.nombre.replace(' ', '+')}"
-            row = await conn.fetchrow("INSERT INTO producto (nombre, precio, imagen, categoria_id, disponible, temperatura) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *", datos.nombre, datos.precio, datos.imagen, datos.categoria, datos.disponible, datos.temperatura)
+            row = await conn.fetchrow("INSERT INTO producto (nombre, precio, imagen, categoria_id, disponible, temperatura, clave_producto_sat) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *", datos.nombre, datos.precio, datos.imagen, datos.categoria, datos.disponible, datos.temperatura, datos.clave_producto_sat)
             return Producto(**dict(row))
 
     @strawberry.mutation

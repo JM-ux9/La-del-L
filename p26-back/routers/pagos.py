@@ -142,6 +142,14 @@ async def _marcar_pedido(pool, pedido_id: int, estado: str) -> None:
         eventos.publicar(eventos.canal_pedido(pedido_id), pedido_id)
         eventos.publicar(eventos.CANAL_PEDIDOS, pedido_id)
 
+async def _marcar_tipo_pago(pool, pedido_id: int, tipo_pago: str) -> None:
+    async with pool.acquire() as conn:
+        await conn.execute(
+            "UPDATE pedido SET tipo_pago = $1 WHERE id = $2 AND status = 'PAGADO'",
+            tipo_pago,
+            pedido_id,
+        )
+
 
 @router.post("/orders")
 async def crear_orden_endpoint(
@@ -210,6 +218,8 @@ async def crear_orden_endpoint(
     if datos.payer.identification:
         datos_orden["payer"]["identification"] = datos.payer.identification.model_dump()
 
+    tipo_pago = "28" if datos.payment_method_type == 'debit_card' else "04"
+
     try:
         resultado = await run_in_threadpool(crear_orden, mp, datos_orden, idempotency_key)
     except (requests.RequestException, ValueError, TypeError):
@@ -245,6 +255,8 @@ async def crear_orden_endpoint(
     if orden["status"] == "processed":
         await enviar_correo_pedido_generado(pedido["usuario_email"], pedido["usuario_nombre"], crear_html_new_pedido(pedido_data))
         await _marcar_pedido(pool, pedido["id"], "PAGADO")
+        await _marcar_tipo_pago(pool, pedido["id"], tipo_pago)
+
 
     return {
         "id": orden["id"],

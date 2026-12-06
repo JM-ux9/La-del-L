@@ -72,7 +72,7 @@ async def pedidos_by_cliente(info: strawberry.Info, id: int) -> List[Pedido]:
             "to_char(fecha AT TIME ZONE 'UTC' AT TIME ZONE 'America/Mexico_City', 'DD/MM/YYYY HH24:MI') AS fecha, "
             "to_char(hora_entrega AT TIME ZONE 'America/Mexico_City', 'HH24:MI') AS hora_entrega, "
             "total, status, usuario_id "
-            "FROM pedido WHERE usuario_id = $1 "
+            "FROM pedido WHERE usuario_id = $1 AND status <> 'PENDIENTE'"
             "ORDER BY id DESC",
             id,
         )

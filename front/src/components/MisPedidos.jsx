@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { fetchGraphQL } from "../services/api";
 import { useDivisa } from "../store/divisa";
 import { suscribirMisPedidosActivos } from "../services/suscripciones";
+import FormularioFactura from "./FormularioFactura.jsx";
+import { generarYDescargarFactura } from "../services/facturas.js";
 import "./MisPedidos.css";
 import {
   localizedPath,
@@ -24,16 +26,41 @@ const QUERY_MIS_PEDIDOS = `
         }
       }
     }
+    misFacturas {
+      pedidoId
+      rfcReceptor
+    }
   }
 `;
 
 function MisPedidos({ locale = "es" }) {
   const [pedidos, setPedidos] = useState([]);
+  const [facturas, setFacturas] = useState({});
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
+  const [pedidoFacturaId, setPedidoFacturaId] = useState(null);
+  const [generandoFacturaId, setGenerandoFacturaId] = useState(null);
+  const [errorFactura, setErrorFactura] = useState(null);
   const moneda = useDivisa((estado) => estado.moneda);
   const tasas = useDivisa((estado) => estado.tasas);
   const convertir = useDivisa((estado) => estado.convertir);
+
+  async function generarFactura(pedidoId, receptor) {
+    setGenerandoFacturaId(pedidoId);
+    setErrorFactura(null);
+    try {
+      const factura = await generarYDescargarFactura(pedidoId, receptor);
+      setFacturas((actuales) => ({
+        ...actuales,
+        [pedidoId]: { rfcReceptor: factura.rfcReceptor },
+      }));
+      setPedidoFacturaId(null);
+    } catch (err) {
+      setErrorFactura({ pedidoId, message: err.message });
+    } finally {
+      setGenerandoFacturaId(null);
+    }
+  }
 
   async function cargarPedidos() {
     setCargando(true);
@@ -41,6 +68,12 @@ function MisPedidos({ locale = "es" }) {
     try {
       const data = await fetchGraphQL(QUERY_MIS_PEDIDOS);
       setPedidos(data.misPedidos);
+      setFacturas(Object.fromEntries(
+        data.misFacturas.map((factura) => [
+          factura.pedidoId,
+          { rfcReceptor: factura.rfcReceptor },
+        ])
+      ));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -127,6 +160,54 @@ function MisPedidos({ locale = "es" }) {
               ))}
             </ul>
             <p className="pedido-total">{translate(locale, "total")}: {convertir(pedido.total).toFixed(2)} {moneda}</p>
+            {["PAGADO", "EN PROCESO", "LISTO", "ENTREGADO"].includes(pedido.status) && (
+              <div className="pedido-factura">
+                {facturas[pedido.id]?.rfcReceptor?.toUpperCase() === "XAXX010101000" ? (
+                  <button
+                    type="button"
+                    disabled
+                    title={translate(locale, "publicInvoiceBelongsToStore")}
+                  >
+                    {translate(locale, "publicInvoiceBelongsToStore")}
+                  </button>
+                ) : facturas[pedido.id] ? (
+                  <button
+                    type="button"
+                    disabled={generandoFacturaId === pedido.id}
+                    onClick={() => generarFactura(pedido.id)}
+                  >
+                    {generandoFacturaId === pedido.id
+                      ? translate(locale, "generatingInvoice")
+                      : translate(locale, "downloadInvoice")}
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      aria-expanded={pedidoFacturaId === pedido.id}
+                      onClick={() => {
+                        setErrorFactura(null);
+                        setPedidoFacturaId(pedidoFacturaId === pedido.id ? null : pedido.id);
+                      }}
+                    >
+                      {translate(locale, "requestInvoice")}
+                    </button>
+                    {pedidoFacturaId === pedido.id && (
+                      <>
+                        {errorFactura?.pedidoId === pedido.id && (
+                          <p className="factura-error" role="alert">{errorFactura.message}</p>
+                        )}
+                        <FormularioFactura
+                          locale={locale}
+                          disabled={generandoFacturaId === pedido.id}
+                          onSubmit={(receptor) => generarFactura(pedido.id, receptor)}
+                        />
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </li>
         ))}
       </ul>

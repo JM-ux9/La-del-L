@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchGraphQL } from "../services/api";
 import "./BotonAgregar.css";
 import AdminConfirmacion from "./AdminConfirmacion.jsx";
+import BotonFacturaAdmin from "./BotonFacturaAdmin.jsx";
 import {
   formatMessage,
   localizedPath,
@@ -119,15 +120,18 @@ function PaginaAdminPedidosListos({ locale = "es" }) {
                 <td data-label={translate(locale, "total")}>${Number(pedido.total).toFixed(2)}</td>
                 <td data-label={translate(locale, "status")}>{translateOrderStatus(pedido.status, locale)}</td>
                 <td data-label={translate(locale, "actions")}>
-                  <button
-                    type="button"
-                    onClick={() => setPedidoPorConfirmar(pedido)}
-                    disabled={entregandoId === pedido.id}
-                  >
-                    {entregandoId === pedido.id
-                      ? translate(locale, "updating")
-                      : translate(locale, "markDelivered")}
-                  </button>
+                  <div className="admin-acciones">
+                    <BotonFacturaAdmin pedidoId={pedido.id} locale={locale} />
+                    <button
+                      type="button"
+                      onClick={() => setPedidoPorConfirmar(pedido)}
+                      disabled={entregandoId === pedido.id}
+                    >
+                      {entregandoId === pedido.id
+                        ? translate(locale, "updating")
+                        : translate(locale, "markDelivered")}
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

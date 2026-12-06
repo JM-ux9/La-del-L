@@ -149,6 +149,34 @@
   cursor: pointer;
 }
 
+.admin-form-producto .admin-producto-final {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(13rem, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.admin-form-producto .admin-producto-imagen {
+  min-width: 0;
+}
+
+.admin-form-producto .admin-producto-imagen > label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.admin-form-producto .admin-imagen {
+  width: 100%;
+}
+
+.admin-form-producto .admin-producto-controles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 1.45rem;
+}
+
 .admin-form-producto .admin-disponible input[type="checkbox"] {
   width: 1.2rem;
   height: 1.2rem;
@@ -197,6 +225,22 @@
 .admin-acciones {
   display: flex;
   gap: 0.5rem;
+}
+
+.admin-productos-vistas {
+  margin: 0.75rem 0;
+}
+
+.admin-titulo-facturas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.admin-titulo-facturas h2 {
+  margin: 0.5rem 0;
 }
 
 .admin-peligro {
@@ -281,6 +325,15 @@
 }
 
 @media (max-width: 720px) {
+  .admin-form-producto .admin-producto-final {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-form-producto .admin-producto-controles {
+    align-items: stretch;
+    padding-top: 0;
+  }
+
   .admin-tabla-contenedor {
     overflow: visible;
   }
@@ -344,6 +397,14 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
     gap: 0.5rem;
+    width: 100%;
+  }
+
+  .admin-titulo-facturas {
+    align-items: stretch;
+  }
+
+  .admin-titulo-facturas button {
     width: 100%;
   }
 
