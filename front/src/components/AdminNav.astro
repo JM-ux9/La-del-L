@@ -12,5 +12,6 @@ const locale = Astro.currentLocale ?? "es";
   <a href={localizedPath("/admin/pedidos", locale)}>{translate(locale, "paidOrders")}</a>
   <a href={localizedPath("/admin/pedidos-en-proceso", locale)}>{translate(locale, "ordersInProgress")}</a>
   <a href={localizedPath("/admin/pedidos-listos", locale)}>{translate(locale, "readyOrders")}</a>
+  <a href={localizedPath("/admin/pedidos-entregados", locale)}>{translate(locale, "deliveredOrders")}</a>
   <a href={localizedPath("/", locale)}>{translate(locale, "viewStore")}</a>
 </nav>

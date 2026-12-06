@@ -3,6 +3,7 @@ import { fetchGraphQL } from "../services/api";
 import { createPortal } from "react-dom";
 import "./BotonAgregar.css";
 import AdminConfirmacion from "./AdminConfirmacion.jsx";
+import BotonFacturaAdmin from "./BotonFacturaAdmin.jsx";
 import {
     formatMessage,
     localizedPath,
@@ -195,6 +196,7 @@ function PaginaAdminPedidosEnProceso({ locale = "es" }) {
                                 <td data-label={translate(locale, "actions")}>
                                     <div className="admin-acciones">
                                         <button onClick={() => verDetalle(pedido)}>{translate(locale, "view")}</button>
+                                        <BotonFacturaAdmin pedidoId={pedido.id} locale={locale} />
                                         {botonesStatus(pedido)}
                                     </div>
                                 </td>
