@@ -380,44 +380,52 @@ function PaginaAdminProductos({ locale = "es" }) {
             <option value="FRIO">{translate(locale, "coldProductWeather")}</option>
           </select>
         </label>
-        <label className="admin-producto-imagen">
-          {translate(locale, "imageUrl")}
-          <div className="admin-imagen">
-            <input value={form.imagen} onChange={(e) => cambiarCampo("imagen", e.target.value)} />
-            <label className="admin-subir">
-              {subiendo ? translate(locale, "uploading") : translate(locale, "upload")}
+        <div className="admin-producto-final">
+          <div className="admin-producto-imagen">
+            <label htmlFor="producto-imagen-url">{translate(locale, "imageUrl")}</label>
+            <div className="admin-imagen">
               <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={seleccionarArchivo}
-                disabled={subiendo}
-                hidden
+                id="producto-imagen-url"
+                value={form.imagen}
+                onChange={(e) => cambiarCampo("imagen", e.target.value)}
+              />
+              <label className="admin-subir">
+                {subiendo ? translate(locale, "uploading") : translate(locale, "upload")}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={seleccionarArchivo}
+                  disabled={subiendo}
+                  hidden
+                />
+              </label>
+            </div>
+            {form.imagen && <img src={form.imagen} alt={translate(locale, "imagePreview")} className="admin-preview" />}
+          </div>
+          <div className="admin-producto-controles">
+            <label className="admin-disponible">
+              {translate(locale, "available")}
+              <input
+                type="checkbox"
+                checked={form.disponible}
+                onChange={(e) => cambiarCampo("disponible", e.target.checked)}
               />
             </label>
+            <div className="admin-acciones">
+              <button
+                className={editandoId === null ? "admin-crear" : undefined}
+                onClick={guardar}
+                disabled={guardando || subiendo}
+              >
+                {guardando
+                  ? translate(locale, "saving")
+                  : editandoId === null
+                    ? translate(locale, "create")
+                    : translate(locale, "saveChanges")}
+              </button>
+              {editandoId !== null && <button onClick={cancelar}>{translate(locale, "cancel")}</button>}
+            </div>
           </div>
-          {form.imagen && <img src={form.imagen} alt={translate(locale, "imagePreview")} className="admin-preview" />}
-        </label>
-        <label className="admin-disponible">
-          {translate(locale, "available")}
-          <input
-            type="checkbox"
-            checked={form.disponible}
-            onChange={(e) => cambiarCampo("disponible", e.target.checked)}
-          />
-        </label>
-        <div className="admin-acciones">
-          <button
-            className={editandoId === null ? "admin-crear" : undefined}
-            onClick={guardar}
-            disabled={guardando || subiendo}
-          >
-            {guardando
-              ? translate(locale, "saving")
-              : editandoId === null
-                ? translate(locale, "create")
-                : translate(locale, "saveChanges")}
-          </button>
-          {editandoId !== null && <button onClick={cancelar}>{translate(locale, "cancel")}</button>}
         </div>
       </div>
 

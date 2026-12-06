@@ -48,6 +48,12 @@ class FacturaOutput:
     pdf_base64: Optional[str] = None
 
 
+@strawberry.type
+class FacturaResumen:
+    pedido_id: int
+    rfc_receptor: str
+
+
 def _construir_xml_cfdi40(factura: dict) -> str:
     """Genera el string XML CFDI 4.0 sin nodos de impuestos (objetoImp='01')."""
     conceptos_xml = "".join(
@@ -255,6 +261,17 @@ async def _procesar_factura_individual(
 
 @strawberry.type
 class FacturaQueries:
+    @strawberry.field
+    async def mis_facturas(self, info: Info) -> List[FacturaResumen]:
+        usuario = requerir_usuario(info)
+        pool = info.context["pool"]
+        async with pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT pedido_id, rfc_receptor FROM facturas WHERE usuario_id = $1",
+                usuario["usuario_id"],
+            )
+        return [FacturaResumen(**dict(row)) for row in rows]
+
     @strawberry.field
     async def get_facturas(self, info: Info) -> List[FacturaOutput]:
         requerir_admin(info)

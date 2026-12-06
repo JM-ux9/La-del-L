@@ -5,6 +5,7 @@ const MUTATION_GENERAR_FACTURA = `
     generarFactura(pedidoId: $pedidoId, receptor: $receptor) {
       pedidoId
       folio
+      rfcReceptor
       xmlCfdi
       pdfBase64
     }
@@ -36,4 +37,5 @@ export async function generarYDescargarFactura(pedidoId, receptor) {
   const nombre = `factura-${factura.folio || pedidoId}`;
   descargarArchivo(`${nombre}.xml`, factura.xmlCfdi, "application/xml;charset=utf-8");
   descargarArchivo(`${nombre}.pdf`, crearArchivoPdf(factura.pdfBase64), "application/pdf");
+  return factura;
 }

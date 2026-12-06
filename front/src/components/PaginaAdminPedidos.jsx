@@ -301,7 +301,7 @@ function PaginaAdminPedidos({ locale = "es" }) {
                     >
                       {generandoFacturaId === pedido.id
                         ? translate(locale, "generatingInvoice")
-                        : translate(locale, "generatePublicInvoice")}
+                        : translate(locale, "downloadInvoice")}
                     </button>
                     {botonesStatus(pedido)}
                   </div>
