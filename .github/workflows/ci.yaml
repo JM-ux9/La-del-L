@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Back (FastAPI + Strawberry)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: p26-back
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: p26-back/requirements.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Revisar sintaxis de todos los .py
+        run: python -m compileall -q .
+
+      - name: Pruebas
+        run: python -m unittest discover -s tests -v
+
+  frontend:
+    name: Front (Astro)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Levantar GraphQL de prueba
+        run: |
+          python3 ../.github/ci/mock_graphql.py &
+          for i in $(seq 1 20); do
+            curl -sf http://127.0.0.1:8000/ > /dev/null && exit 0
+            sleep 1
+          done
+          echo "El GraphQL de prueba no arrancó" && exit 1
+
+      - name: Build
+        run: npm run build
+        env:
+          PUBLIC_GRAPHQL_URL: http://127.0.0.1:8000/graphql
+
+      - name: Revisar archivos de la PWA
+        run: |
+          test -f dist/sw.js
+          test -f dist/manifest.webmanifest
+          test -f dist/offline.html
+          test -f dist/productos.json
+          test -f dist/producto-offline/index.html
