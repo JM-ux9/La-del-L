@@ -1,7 +1,21 @@
 import strawberry
 from typing import Annotated, List, Optional, TYPE_CHECKING
 from auth import requerir_usuario, requerir_admin
+import os
+import requests
+from dotenv import load_dotenv
+from starlette.concurrency import run_in_threadpool
 
+load_dotenv()
+NETLIFY_BUILD_HOOK = os.getenv("NETLIFY_BUILD_HOOK")
+
+
+def lanzar_deploy():
+    if NETLIFY_BUILD_HOOK:
+        try:
+            requests.post(NETLIFY_BUILD_HOOK, timeout=10)
+        except requests.RequestException:
+            pass
 if TYPE_CHECKING:
     from resolvers.categoria import Categoria
 
@@ -88,6 +102,7 @@ class ProductoMutations:
             if datos.imagen is None:
                 datos.imagen = f"https://placehold.co/600x400/blue/white?text={datos.nombre.replace(' ', '+')}"
             row = await conn.fetchrow("INSERT INTO producto (nombre, precio, imagen, categoria_id, disponible, temperatura, clave_producto_sat) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *", datos.nombre, datos.precio, datos.imagen, datos.categoria, datos.disponible, datos.temperatura, datos.clave_producto_sat)
+            await run_in_threadpool(lanzar_deploy)
             return Producto(**dict(row))
 
     @strawberry.mutation
@@ -106,6 +121,7 @@ class ProductoMutations:
                 "UPDATE producto SET nombre = $1, precio = $2, imagen = $3, categoria_id = $4, disponible = $5, temperatura = $6 WHERE id = $7 RETURNING *",
                 datos.nombre.strip(), datos.precio, imagen, datos.categoria, disponible, datos.temperatura, id
             )
+            await run_in_threadpool(lanzar_deploy)
             return Producto(**dict(row)) if row else None
 
     @strawberry.mutation
@@ -116,6 +132,7 @@ class ProductoMutations:
             result = await conn.execute("UPDATE producto SET activo = FALSE WHERE id = $1", id)
             if not result.endswith("1"):
                 raise Exception(f"No existe el producto {id}")
+            await run_in_threadpool(lanzar_deploy)  
             return True
 
     @strawberry.mutation
@@ -126,4 +143,5 @@ class ProductoMutations:
             result = await conn.execute("UPDATE producto SET activo = TRUE WHERE id = $1", id)
             if not result:
                 raise Exception(f"No se pudo restaurar el producto {id}")
+            
             return True
