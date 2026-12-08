@@ -20,7 +20,7 @@ const OFFLINE_URL = "/offline.html";
 const PLANTILLA_PRODUCTO = "/producto-offline/";
 const SUPABASE = "https://uofaxfmbilrtjorblprt.supabase.co";
 const MAX_IMAGENES = 100;
-const TIEMPO_RED = 4000;
+const TIEMPO_RED = 60000;
 
 function urlDelShell(entrada) {
   let url = "/" + entrada.url.replace(/^\//, "");
