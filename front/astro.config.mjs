@@ -3,9 +3,12 @@ import { AstroPWAIntegration } from '@vite-pwa/astro';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 
+import netlify from '@astrojs/netlify';
+
 // https://astro.build/config
 export default defineConfig({
   site: 'https://la-del-l.netlify.app',
+
   i18n: {
     defaultLocale: 'es',
     locales: ['es', 'en'],
@@ -13,6 +16,7 @@ export default defineConfig({
       prefixDefaultLocale: false,
     },
   },
+
   integrations: [
     react(),
     sitemap({
@@ -73,10 +77,14 @@ export default defineConfig({
       },
     }),
   ],
+
   build: {
     inlineStylesheets: 'always',
   },
+
   image: {
     domains: ['uofaxfmbilrtjorblprt.supabase.co'],
   },
+
+  adapter: netlify(),
 });

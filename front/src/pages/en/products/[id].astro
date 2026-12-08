@@ -23,30 +23,30 @@ interface Producto {
   };
 }
 
-export async function getStaticPaths() {
-  const data = (await fetchGraphQL(`
-    query {
-      productos(limite: 100) {
+export const prerender = false;
+
+const id = Number(Astro.params.id);
+const data = (await fetchGraphQL(`
+  query ($id: Int!) {
+    producto(id: $id) {
+      id
+      nombre
+      precio
+      imagen
+      disponible
+      categoria {
         id
         nombre
-        precio
-        imagen
-        disponible
-        categoria {
-          id
-          nombre
-        }
       }
     }
-  `)) as { productos: Producto[] };
+  }
+`, { id })) as { producto: Producto | null };
 
-  return data.productos.map((producto) => ({
-    params: { id: String(producto.id) },
-    props: { producto },
-  }));
+if (!data.producto) {
+  return Astro.redirect("/404");
 }
 
-const { producto } = Astro.props as { producto: Producto };
+const producto = data.producto;
 const locale = Astro.currentLocale ?? "en";
 const nombreProducto = translateProductName(producto.nombre, locale);
 const precio = Number(producto.precio);

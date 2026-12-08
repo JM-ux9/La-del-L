@@ -3,28 +3,32 @@ import BaseLayout from "../../../layouts/BaseLayout.astro";
 import SideBar from "../../../components/SideBar.astro";
 import Main from "../../../components/Main.astro";
 import { fetchGraphQL } from "../../../services/api";
-import { localizedPath, translate, translateCategoryName } from "../../../i18n/messages.js";
+import {
+  localizedPath,
+  translate,
+  translateCategoryName,
+} from "../../../i18n/messages.js";
 
-export async function getStaticPaths() {
-  const data = (await fetchGraphQL(`
-    query {
-      categorias {
-        id
-        nombre
-      }
+export const prerender = false;
+
+const locale = Astro.currentLocale ?? "en";
+const id = Astro.params.id;
+
+const { categorias } = (await fetchGraphQL(`
+  query {
+    categorias {
+      id
+      nombre
     }
-  `)) as { categorias: { id: string | number; nombre: string }[] };
+  }
+`)) as { categorias: { id: string | number; nombre: string }[] };
 
-  return data.categorias.map((categoria) => ({
-    params: { id: String(categoria.id) },
-    props: { categoria },
-  }));
+const categoria = categorias.find((c) => String(c.id) === id);
+
+if (!categoria) {
+  return Astro.redirect("/404");
 }
 
-const { categoria } = Astro.props as {
-  categoria: { id: string | number; nombre: string };
-};
-const locale = Astro.currentLocale ?? "en";
 const data = (await fetchGraphQL(`
   query {
     productos(limite: 100) {
@@ -48,16 +52,22 @@ const data = (await fetchGraphQL(`
     categoria: { id: string | number };
   }[];
 };
+
 const productos = data.productos.filter(
-  (producto) => producto.categoria?.id === categoria.id
+  (producto) => producto.categoria?.id === categoria.id,
 );
 ---
 
-<BaseLayout titulo={`${translateCategoryName(categoria.nombre, locale)} | Café del L`} idiomaAlterno>
+<BaseLayout
+  titulo={`${translateCategoryName(categoria.nombre, locale)} | Café del L`}
+  idiomaAlterno
+>
   <div class="inicio-contenido">
     <SideBar />
     <div>
-      <a class="categoria-back" href={localizedPath("/", locale)}>← {translate(locale, "back")}</a>
+      <a class="categoria-back" href={localizedPath("/", locale)}>
+        ← {translate(locale, "back")}
+      </a>
       <h2>{translateCategoryName(categoria.nombre, locale)}</h2>
       <Main productos={productos} locale={locale} />
     </div>
